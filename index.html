@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>单词本</title>
+    <style id="themeStyle">
+        /* 默认主题：现代苹果风格 */
+        :root {
+            --primary: #5b8def;
+            --secondary: #a855f7;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f5f7ff;
+            --card-bg: white;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --border: #e5e7eb;
+            --shadow: 0 8px 32px rgba(91, 141, 239, 0.15);
+            --radius: 24px;
+            --input-shadow: inset 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro SC", "PingFang SC", sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: rgba(255,255,255,0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,255,255,0.5);
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-title {
+            font-size: 18px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .navbar-btn {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--primary);
+            background: none;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .navbar-btn:active {
+            background: rgba(91, 141, 239, 0.1);
+        }
+
+        .navbar-btn:disabled {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        /* 页面容器 */
+        .page {
+            display: none;
+            padding-bottom: 30px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* 主题选择器 */
+        .theme-selector {
+            display: flex;
+            gap: 12px;
+            padding: 0 20px 20px 20px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .theme-card {
+            min-width: 120px;
+            height: 80px;
+            border-radius: 16px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .theme-card.active {
+            border-color: var(--primary);
+            transform: scale(1.05);
+        }
+
+        /* 自定义主题面板 */
+        .custom-theme-panel {
+            margin: 0 20px 20px 20px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: none;
+        }
+
+        .custom-theme-panel.active {
+            display: block;
+        }
+
+        .color-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .color-label {
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .color-input {
+            width: 50px;
+            height: 36px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .slider-row {
+            margin-bottom: 20px;
+        }
+
+        .slider-label {
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+        }
+
+        .preview-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .preview-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .preview-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .theme-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .theme-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .theme-btn.reset {
+            background: var(--bg);
+            color: var(--text-secondary);
+        }
+
+        .theme-btn.save {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* 单元网格布局 */
+        .unit-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            padding: 0 20px 20px 20px;
+        }
+
+        .unit-card {
+            aspect-ratio: 1;
+            border-radius: var(--radius);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow);
+            position: relative;
+        }
+
+        .unit-card:active {
+            transform: scale(0.96);
+        }
+
+        .unit-card.en {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .unit-card.ja {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .unit-icon {
+            font-size: 32px;
+            align-self: flex-end;
+        }
+
+        .unit-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .unit-name {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .unit-count {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .unit-menu-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 14px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* 单元菜单 */
+        .unit-menu {
+            position: fixed;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            z-index: 300;
+            overflow: hidden;
+            display: none;
+        }
+
+        .unit-menu.active {
+            display: block;
+        }
+
+        .menu-item {
+            padding: 14px 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 16px;
+        }
+
+        .menu-item:active {
+            background: var(--bg);
+        }
+
+        .menu-item.danger {
+            color: var(--danger);
+        }
+
+        /* 合并单元弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 400;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--card-bg);
+            border-radius: 24px;
+            width: 90%;
+            max-width: 400px;
+            padding: 24px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .modal-select {
+            width: 100%;
+            padding: 16px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            font-size: 16px;
+            margin-bottom: 20px;
+            outline: none;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 16px;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .modal-btn.cancel {
+            background: var(--bg);
+            color: var(--text-secondary);
+        }
+
+        .modal-btn.confirm {
+            background: var(--primary);
+            color: white;
+        }
+
+        .modal-btn.danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* 表单样式 */
+        .form-container {
+            margin: 20px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .form-group {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .form-group:last-child {
+            border-bottom: none;
+        }
+
+        .form-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            display: block;
+            font-weight: 500;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            font-size: 17px;
+            border: none;
+            outline: none;
+            background: var(--bg);
+            padding: 16px;
+            border-radius: 16px;
+            box-shadow: var(--input-shadow);
+            transition: all 0.2s;
+        }
+
+        .form-input:focus, .form-select:focus {
+            background: var(--card-bg);
+            box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.2);
+        }
+
+        .form-select {
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            padding-right: 40px;
+        }
+
+        .form-input::placeholder {
+            color: #9ca3af;
+        }
+
+        .submit-btn {
+            margin: 20px;
+            width: calc(100% - 40px);
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 16px rgba(91, 141, 239, 0.3);
+        }
+
+        .submit-btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 8px rgba(91, 141, 239, 0.3);
+        }
+
+        .submit-btn:disabled {
+            background: #d1d5db;
+            box-shadow: none;
+            cursor: default;
+        }
+
+        /* API配置页面 */
+        .api-config {
+            margin: 0 20px 20px 20px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .api-section {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .api-section:last-child {
+            border-bottom: none;
+        }
+
+        .api-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .api-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .api-radio {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .api-radio input {
+            margin-right: 12px;
+            width: 18px;
+            height: 18px;
+        }
+
+        /* 快捷添加提示 */
+        .quick-hint {
+            margin: 0 20px 20px 20px;
+            font-size: 14px;
+            color: var(--text-secondary);
+            text-align: center;
+            background: rgba(255,255,255,0.7);
+            padding: 12px;
+            border-radius: 12px;
+        }
+
+        /* 单词列表 */
+        .word-list {
+            margin: 20px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .word-item {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .word-item:last-child {
+            border-bottom: none;
+        }
+
+        .word-item:active {
+            background-color: var(--bg);
+        }
+
+        .word-content {
+            flex: 1;
+        }
+
+        .word-foreign {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-primary);
+        }
+
+        .word-native {
+            font-size: 15px;
+            color: var(--text-secondary);
+        }
+
+        .word-pos {
+            font-size: 12px;
+            color: var(--primary);
+            margin-left: 6px;
+            font-weight: 500;
+        }
+
+        .delete-word-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        /* 单词卡片 */
+        .card-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+        }
+
+        .card-page.active {
+            display: flex;
+        }
+
+        .card-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            touch-action: pan-x;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 380px;
+            aspect-ratio: 3/4;
+            background: var(--card-bg);
+            border-radius: 32px;
+            padding: 60px 30px;
+            box-shadow: 0 16px 64px rgba(0,0,0,0.1);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+
+        .card-word {
+            font-size: 56px;
+            font-weight: 700;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .card-trans {
+            font-size: 24px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .card-pos {
+            font-size: 16px;
+            color: var(--primary);
+            margin-left: 8px;
+            font-weight: 500;
+        }
+
+        .card-indicator {
+            text-align: center;
+            padding: 30px;
+            font-size: 15px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 80px;
+            margin-bottom: 30px;
+        }
+
+        .empty-text {
+            font-size: 18px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .empty-subtext {
+            font-size: 15px;
+            opacity: 0.8;
+        }
+
+        /* 滑动动画 */
+        .swipe-left {
+            transform: translateX(-120%) rotate(-5deg);
+            opacity: 0;
+        }
+
+        .swipe-right {
+            transform: translateX(120%) rotate(5deg);
+            opacity: 0;
+        }
+
+        /* 遮罩层 */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.3);
+            z-index: 250;
+            display: none;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay" onclick="closeAllMenus()"></div>
+
+    <!-- 单元菜单 -->
+    <div class="unit-menu" id="unitMenu">
+        <div class="menu-item" onclick="mergeUnit()">合并单元</div>
+        <div class="menu-item danger" onclick="deleteUnit()">删除单元</div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+            <div class="modal-title">确定删除这个单元？</div>
+            <div style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">
+                所有单词也会被删除，此操作不可恢复
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeModal('deleteModal')">取消</button>
+                <button class="modal-btn danger" onclick="confirmDeleteUnit()">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 合并单元弹窗 -->
+    <div class="modal-overlay" id="mergeModal">
+        <div class="modal">
+            <div class="modal-title">合并到哪个单元？</div>
+            <select class="modal-select" id="mergeTargetSelect"></select>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeModal('mergeModal')">取消</button>
+                <button class="modal-btn confirm" onclick="confirmMergeUnit()">合并</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 首页：单元网格 -->
+    <div class="page active" id="homePage">
+        <div class="navbar">
+            <div class="navbar-title">单词本</div>
+            <div style="display: flex; gap: 8px;">
+                <button class="navbar-btn" onclick="showPage('settingsPage')">⚙️</button>
+                <button class="navbar-btn" onclick="showPage('newUnitPage')">+ 新建</button>
+            </div>
+        </div>
+        
+        <div id="unitGrid" class="unit-grid"></div>
+    </div>
+
+    <!-- 设置页面 -->
+    <div class="page" id="settingsPage">
+        <div class="navbar">
+            <button class="navbar-btn" onclick="showPage('homePage')">← 返回</button>
+            <div class="navbar-title">设置</div>
+            <div></div>
+        </div>
+
+        <div style="padding: 20px;">
+            <h3 style="margin-bottom: 16px; font-size: 18px;">选择主题</h3>
+        </div>
+        
+        <div class="theme-selector" id="themeSelector">
+            <div class="theme-card active" data-theme="modern" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">现代</div>
+            <div class="theme-card" data-theme="apple" style="background: linear-gradient(135deg, #007aff 0%, #5856d6 100%);">苹果</div>
+            <div class="theme-card" data-theme="cute" style="background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);">可爱</div>
+            <div class="theme-card" data-theme="dark" style="background: linear-gradient(135deg, #232526 0%, #414345 100%);">深色</div>
+            <div class="theme-card" data-theme="nature" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">自然</div>
+            <div class="theme-card" data-theme="custom" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">自定义</div>
+        </div>
+
+        <!-- 自定义主题面板 -->
+        <div class="custom-theme-panel" id="customThemePanel">
+            <div class="color-row">
+                <span class="color-label">主色调</span>
+                <input type="color" class="color-input" id="primaryColor" value="#5b8def" oninput="updateCustomTheme()">
+            </div>
+            
+            <div class="color-row">
+                <span class="color-label">次色调</span>
+                <input type="color" class="color-input" id="secondaryColor" value="#a855f7" oninput="updateCustomTheme()">
+            </div>
+            
+            <div class="color-row">
+                <span class="color-label">背景色</span>
+                <input type="color" class="color-input" id="bgColor" value="#f5f7ff" oninput="updateCustomTheme()">
+            </div>
+            
+            <div class="color-row">
+                <span class="color-label">卡片背景</span>
+                <input type="color" class="color-input" id="cardBgColor" value="#ffffff" oninput="updateCustomTheme()">
+            </div>
+            
+            <div class="color-row">
+                <span class="color-label">文字颜色</span>
+                <input type="color" class="color-input" id="textColor" value="#1f2937" oninput="updateCustomTheme()">
+            </div>
+            
+            <div class="slider-row">
+                <div class="slider-label">
+                    <span>圆角大小</span>
+                    <span id="radiusValue">24px</span>
+                </div>
+                <input type="range" class="slider" id="radiusSlider" min="0" max="40" value="24" oninput="updateCustomTheme()">
+            </div>
+            
+            <div class="slider-row">
+                <div class="slider-label">
+                    <span>阴影强度</span>
+                    <span id="shadowValue">15%</span>
+                </div>
+                <input type="range" class="slider" id="shadowSlider" min="0" max="50" value="15" oninput="updateCustomTheme()">
+            </div>
+            
+            <div class="preview-card">
+                <div class="preview-title">预览效果</div>
+                <div class="preview-text">这是你自定义的主题效果，所有修改都会实时生效</div>
+            </div>
+            
+            <div class="theme-buttons">
+                <button class="theme-btn reset" onclick="resetCustomTheme()">重置默认</button>
+                <button class="theme-btn save" onclick="saveCustomTheme()">保存主题</button>
+            </div>
+        </div>
+
+        <div style="padding: 20px;">
+            <h3 style="margin-bottom: 16px; font-size: 18px;">翻译API设置</h3>
+        </div>
+
+        <div class="api-config">
+            <div class="api-section">
+                <div class="api-radio">
+                    <input type="radio" name="apiType" id="freeApi" value="free" checked onchange="updateApiConfig()">
+                    <label for="freeApi">免费公共接口</label>
+                </div>
+                <div class="api-desc">无需配置，直接使用，翻译质量一般，不支持词性</div>
+            </div>
+
+            <div class="api-section">
+                <div class="api-radio">
+                    <input type="radio" name="apiType" id="doubaoApi" value="doubao" onchange="updateApiConfig()">
+                    <label for="doubaoApi">豆包API（强烈推荐）</label>
+                </div>
+                <div class="api-desc">翻译质量最好，支持词性显示，需要申请API Key</div>
+                
+                <div class="form-group" style="padding: 0; margin-top: 16px;">
+                    <label class="form-label">API Key</label>
+                    <input type="text" class="form-input" id="doubaoApiKey" placeholder="ark_开头的API Key" oninput="saveApiConfig()">
+                </div>
+                
+                <div class="form-group" style="padding: 0; margin-top: 16px;">
+                    <label class="form-label">接入点ID</label>
+                    <input type="text" class="form-input" id="doubaoEndpoint" placeholder="ep_开头的接入点ID" oninput="saveApiConfig()">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建单元页面 -->
+    <div class="page" id="newUnitPage">
+        <div class="navbar">
+            <button class="navbar-btn" onclick="showPage('homePage')">取消</button>
+            <div class="navbar-title">新建单元</div>
+            <button class="navbar-btn" onclick="saveUnit()" id="saveUnitBtn">保存</button>
+        </div>
+        
+        <div class="form-container">
+            <div class="form-group">
+                <label class="form-label">单元名称</label>
+                <input type="text" class="form-input" id="newUnitName" placeholder="例如：日常英语、日语N5词汇" oninput="toggleSaveUnitBtn()">
+            </div>
+            <div class="form-group">
+                <label class="form-label">语言</label>
+                <select class="form-select" id="newUnitLang">
+                    <option value="en">🇬🇧 英语</option>
+                    <option value="ja">🇯🇵 日语</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- 单词列表页面 -->
+    <div class="page" id="wordListPage">
+        <div class="navbar">
+            <button class="navbar-btn" onclick="showPage('homePage')">← 返回</button>
+            <div class="navbar-title" id="currentUnitTitle">单元名称</div>
+            <button class="navbar-btn" onclick="showPage('addWordPage')">+ 添加</button>
+        </div>
+        
+        <div id="wordList" class="word-list"></div>
+    </div>
+
+    <!-- 添加单词页面（快捷连续添加） -->
+    <div class="page" id="addWordPage">
+        <div class="navbar">
+            <button class="navbar-btn" onclick="showPage('wordListPage')">完成</button>
+            <div class="navbar-title" id="addWordTitle">添加单词</div>
+            <button class="navbar-btn" onclick="saveWord()" id="saveWordBtn">保存</button>
+        </div>
+        
+        <div class="form-container">
+            <div class="form-group">
+                <label class="form-label" id="inputLabel">输入单词（支持中英互译）</label>
+                <input type="text" class="form-input" id="foreignWord" placeholder="输入中文或外语" oninput="autoTranslate()" onkeypress="handleEnter(event)">
+            </div>
+            <div class="form-group">
+                <label class="form-label">翻译结果</label>
+                <input type="text" class="form-input" id="nativeWord" placeholder="自动翻译中...">
+            </div>
+        </div>
+        
+        <div class="quick-hint">💡 按回车键快速保存，继续添加下一个单词</div>
+    </div>
+
+    <!-- 单词卡片页面 -->
+    <div class="card-page" id="cardPage">
+        <div class="navbar">
+            <button class="navbar-btn" onclick="closeCardPage()">完成</button>
+            <div class="navbar-title" id="cardUnitTitle">单元名称</div>
+            <div></div>
+        </div>
+        
+        <div class="card-container" id="cardContainer">
+            <div class="card" id="card">
+                <div class="card-word" id="cardWord"></div>
+                <div class="card-trans">
+                    <span id="cardTransText"></span>
+                    <span id="cardPos" class="card-pos"></span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card-indicator" id="cardIndicator">1 / 1</div>
+    </div>
+
+    <script>
+        // ===================== 全局配置 =====================
+        let config = JSON.parse(localStorage.getItem("wordAppConfig")) || {
+            theme: "modern",
+            customTheme: {
+                primary: "#5b8def",
+                secondary: "#a855f7",
+                bg: "#f5f7ff",
+                cardBg: "#ffffff",
+                text: "#1f2937",
+                radius: 24,
+                shadow: 15
+            },
+            apiType: "free",
+            doubaoApiKey: "",
+            doubaoEndpoint: ""
+        };
+
+        // ===================== 数据存储 =====================
+        let units = JSON.parse(localStorage.getItem("units")) || [];
+        let words = JSON.parse(localStorage.getItem("words")) || [];
+        let currentUnitId = null;
+        let currentCardIndex = 0;
+        let cardWords = [];
+        let menuUnitId = null;
+
+        // ===================== 主题系统 =====================
+        const themes = {
+            modern: {
+                primary: "#5b8def",
+                secondary: "#a855f7",
+                success: "#10b981",
+                danger: "#ef4444",
+                bg: "#f5f7ff",
+                cardBg: "white",
+                textPrimary: "#1f2937",
+                textSecondary: "#6b7280",
+                border: "#e5e7eb",
+                shadow: "0 8px 32px rgba(91, 141, 239, 0.15)",
+                radius: "24px"
+            },
+            apple: {
+                primary: "#007aff",
+                secondary: "#5856d6",
+                success: "#34c759",
+                danger: "#ff3b30",
+                bg: "#f2f2f7",
+                cardBg: "white",
+                textPrimary: "#000000",
+                textSecondary: "#8e8e93",
+                border: "#e5e5ea",
+                shadow: "0 2px 10px rgba(0,0,0,0.08)",
+                radius: "16px"
+            },
+            cute: {
+                primary: "#ff6b9d",
+                secondary: "#c44569",
+                success: "#63cdda",
+                danger: "#ff6b6b",
+                bg: "#fff5f7",
+                cardBg: "white",
+                textPrimary: "#2d3436",
+                textSecondary: "#636e72",
+                border: "#ffe0e6",
+                shadow: "0 8px 32px rgba(255, 107, 157, 0.15)",
+                radius: "28px"
+            },
+            dark: {
+                primary: "#6366f1",
+                secondary: "#8b5cf6",
+                success: "#10b981",
+                danger: "#ef4444",
+                bg: "#111827",
+                cardBg: "#1f2937",
+                textPrimary: "#f9fafb",
+                textSecondary: "#9ca3af",
+                border: "#374151",
+                shadow: "0 8px 32px rgba(0,0,0,0.3)",
+                radius: "20px"
+            },
+            nature: {
+                primary: "#10b981",
+                secondary: "#059669",
+                success: "#34d399",
+                danger: "#f87171",
+                bg: "#f0fdf4",
+                cardBg: "white",
+                textPrimary: "#1f2937",
+                textSecondary: "#6b7280",
+                border: "#d1fae5",
+                shadow: "0 8px 32px rgba(16, 185, 129, 0.15)",
+                radius: "20px"
+            }
+        };
+
+        function applyTheme(themeName) {
+            let theme;
+            
+            if(themeName === "custom") {
+                // 应用自定义主题
+                theme = {
+                    primary: config.customTheme.primary,
+                    secondary: config.customTheme.secondary,
+                    success: "#10b981",
+                    danger: "#ef4444",
+                    bg: config.customTheme.bg,
+                    cardBg: config.customTheme.cardBg,
+                    textPrimary: config.customTheme.text,
+                    textSecondary: adjustColor(config.customTheme.text, 40),
+                    border: adjustColor(config.customTheme.bg, -10),
+                    shadow: `0 8px 32px rgba(${hexToRgb(config.customTheme.primary)}, ${config.customTheme.shadow/100})`,
+                    radius: `${config.customTheme.radius}px`
+                };
+                
+                // 显示自定义面板
+                document.getElementById("customThemePanel").classList.add("active");
+                
+                // 更新自定义面板的输入值
+                document.getElementById("primaryColor").value = config.customTheme.primary;
+                document.getElementById("secondaryColor").value = config.customTheme.secondary;
+                document.getElementById("bgColor").value = config.customTheme.bg;
+                document.getElementById("cardBgColor").value = config.customTheme.cardBg;
+                document.getElementById("textColor").value = config.customTheme.text;
+                document.getElementById("radiusSlider").value = config.customTheme.radius;
+                document.getElementById("radiusValue").textContent = `${config.customTheme.radius}px`;
+                document.getElementById("shadowSlider").value = config.customTheme.shadow;
+                document.getElementById("shadowValue").textContent = `${config.customTheme.shadow}%`;
+            } else {
+                // 应用预设主题
+                theme = themes[themeName];
+                // 隐藏自定义面板
+                document.getElementById("customThemePanel").classList.remove("active");
+            }
+
+            const root = document.documentElement;
+            
+            Object.keys(theme).forEach(key => {
+                root.style.setProperty(`--${key}`, theme[key]);
+            });
+
+            // 更新主题选择器
+            document.querySelectorAll(".theme-card").forEach(card => {
+                card.classList.remove("active");
+                if(card.dataset.theme === themeName) {
+                    card.classList.add("active");
+                }
+            });
+
+            config.theme = themeName;
+            saveConfig();
+        }
+
+        // 实时更新自定义主题
+        function updateCustomTheme() {
+            config.customTheme.primary = document.getElementById("primaryColor").value;
+            config.customTheme.secondary = document.getElementById("secondaryColor").value;
+            config.customTheme.bg = document.getElementById("bgColor").value;
+            config.customTheme.cardBg = document.getElementById("cardBgColor").value;
+            config.customTheme.text = document.getElementById("textColor").value;
+            config.customTheme.radius = parseInt(document.getElementById("radiusSlider").value);
+            config.customTheme.shadow = parseInt(document.getElementById("shadowSlider").value);
+            
+            // 更新显示值
+            document.getElementById("radiusValue").textContent = `${config.customTheme.radius}px`;
+            document.getElementById("shadowValue").textContent = `${config.customTheme.shadow}%`;
+            
+            // 立即应用
+            applyTheme("custom");
+        }
+
+        // 重置自定义主题
+        function resetCustomTheme() {
+            config.customTheme = {
+                primary: "#5b8def",
+                secondary: "#a855f7",
+                bg: "#f5f7ff",
+                cardBg: "#ffffff",
+                text: "#1f2937",
+                radius: 24,
+                shadow: 15
+            };
+            
+            updateCustomTheme();
+        }
+
+        // 保存自定义主题
+        function saveCustomTheme() {
+            saveConfig();
+            alert("主题保存成功！");
+        }
+
+        // 辅助函数：调整颜色亮度
+        function adjustColor(hex, percent) {
+            const num = parseInt(hex.replace("#", ""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            
+            return "#" + (0x1000000 + 
+                (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 + 
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 + 
+                (B < 255 ? B < 1 ? 0 : B : 255)
+            ).toString(16).slice(1);
+        }
+
+        // 辅助函数：十六进制转RGB
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? 
+                `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}` : 
+                "91, 141, 239";
+        }
+
+        // 初始化主题选择器
+        document.querySelectorAll(".theme-card").forEach(card => {
+            card.addEventListener("click", () => {
+                applyTheme(card.dataset.theme);
+            });
+        });
+
+        // ===================== API配置系统 =====================
+        function updateApiConfig() {
+            const apiType = document.querySelector('input[name="apiType"]:checked').value;
+            config.apiType = apiType;
+            saveConfig();
+        }
+
+        function saveApiConfig() {
+            config.doubaoApiKey = document.getElementById("doubaoApiKey").value.trim();
+            config.doubaoEndpoint = document.getElementById("doubaoEndpoint").value.trim();
+            saveConfig();
+        }
+
+        function loadConfig() {
+            // 应用主题
+            applyTheme(config.theme);
+            
+            // 加载API配置
+            if(config.apiType === "doubao") {
+                document.getElementById("doubaoApi").checked = true;
+            } else {
+                document.getElementById("freeApi").checked = true;
+            }
+            
+            document.getElementById("doubaoApiKey").value = config.doubaoApiKey;
+            document.getElementById("doubaoEndpoint").value = config.doubaoEndpoint;
+        }
+
+        function saveConfig() {
+            localStorage.setItem("wordAppConfig", JSON.stringify(config));
+        }
+
+        // ===================== 页面切换 =====================
+        function showPage(pageId) {
+            document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+            document.getElementById(pageId).classList.add("active");
+            closeAllMenus();
+            
+            if(pageId === "homePage") renderUnitGrid();
+            if(pageId === "wordListPage") renderWordList();
+            if(pageId === "addWordPage") {
+                const unit = units.find(u => u.id === currentUnitId);
+                document.getElementById("addWordTitle").textContent = `添加${unit.lang === "en" ? "英语" : "日语"}单词`;
+                document.getElementById("inputLabel").textContent = `输入单词（${unit.lang === "en" ? "中英互译" : "中日互译"}）`;
+                document.getElementById("foreignWord").focus();
+            }
+        }
+
+        // ===================== 单元管理 =====================
+        function renderUnitGrid() {
+            const gridEl = document.getElementById("unitGrid");
+            
+            if(units.length === 0) {
+                gridEl.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1 / -1;">
+                        <div class="empty-icon">📚</div>
+                        <div class="empty-text">还没有单词本</div>
+                        <div class="empty-subtext">点击右上角"+ 新建"创建你的第一个单词本</div>
+                    </div>
+                `;
+                return;
+            }
+
+            gridEl.innerHTML = units.map(unit => {
+                const unitWords = words.filter(w => w.unitId === unit.id);
+                return `
+                    <div class="unit-card ${unit.lang}" onclick="openUnit('${unit.id}')">
+                        <button class="unit-menu-btn" onclick="event.stopPropagation(); showUnitMenu(event, '${unit.id}')">⋮</button>
+                        <div class="unit-icon">${unit.lang === "en" ? "🇬🇧" : "🇯🇵"}</div>
+                        <div class="unit-info">
+                            <div class="unit-name">${unit.name}</div>
+                            <div class="unit-count">${unitWords.length} 个单词</div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function showUnitMenu(event, unitId) {
+            menuUnitId = unitId;
+            const menu = document.getElementById("unitMenu");
+            const overlay = document.getElementById("overlay");
+            
+            menu.style.top = `${event.clientY}px`;
+            menu.style.left = `${event.clientX - 100}px`;
+            menu.classList.add("active");
+            overlay.classList.add("active");
+        }
+
+        function closeAllMenus() {
+            document.getElementById("unitMenu").classList.remove("active");
+            document.getElementById("overlay").classList.remove("active");
+        }
+
+        function toggleSaveUnitBtn() {
+            const name = document.getElementById("newUnitName").value.trim();
+            document.getElementById("saveUnitBtn").disabled = !name;
+        }
+
+        function saveUnit() {
+            const name = document.getElementById("newUnitName").value.trim();
+            const lang = document.getElementById("newUnitLang").value;
+
+            if(!name) return;
+
+            const unit = {
+                id: Date.now().toString(),
+                name,
+                lang,
+                time: new Date().toLocaleString()
+            };
+
+            units.push(unit);
+            localStorage.setItem("units", JSON.stringify(units));
+
+            document.getElementById("newUnitName").value = "";
+            toggleSaveUnitBtn();
+            showPage("homePage");
+        }
+
+        function openUnit(unitId) {
+            currentUnitId = unitId;
+            const unit = units.find(u => u.id === unitId);
+            document.getElementById("currentUnitTitle").textContent = unit.name;
+            showPage("wordListPage");
+        }
+
+        // 删除单元
+        function deleteUnit() {
+            closeAllMenus();
+            document.getElementById("deleteModal").classList.add("active");
+        }
+
+        function confirmDeleteUnit() {
+            // 删除单元
+            units = units.filter(u => u.id !== menuUnitId);
+            // 删除该单元下的所有单词
+            words = words.filter(w => w.unitId !== menuUnitId);
+            
+            localStorage.setItem("units", JSON.stringify(units));
+            localStorage.setItem("words", JSON.stringify(words));
+            
+            closeModal("deleteModal");
+            renderUnitGrid();
+        }
+
+        // 合并单元
+        function mergeUnit() {
+            closeAllMenus();
+            
+            // 填充目标单元选项
+            const select = document.getElementById("mergeTargetSelect");
+            select.innerHTML = "";
+            
+            units.forEach(unit => {
+                if(unit.id !== menuUnitId) {
+                    select.innerHTML += `<option value="${unit.id}">${unit.name} (${unit.lang === "en" ? "英语" : "日语"})</option>`;
+                }
+            });
+            
+            if(select.options.length === 0) {
+                alert("没有其他单元可以合并");
+                return;
+            }
+            
+            document.getElementById("mergeModal").classList.add("active");
+        }
+
+        function confirmMergeUnit() {
+            const targetUnitId = document.getElementById("mergeTargetSelect").value;
+            
+            // 将源单元的所有单词移动到目标单元
+            words.forEach(word => {
+                if(word.unitId === menuUnitId) {
+                    word.unitId = targetUnitId;
+                }
+            });
+            
+            // 删除源单元
+            units = units.filter(u => u.id !== menuUnitId);
+            
+            localStorage.setItem("units", JSON.stringify(units));
+            localStorage.setItem("words", JSON.stringify(words));
+            
+            closeModal("mergeModal");
+            renderUnitGrid();
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove("active");
+        }
+
+        // ===================== 单词管理（修复版） =====================
+        function renderWordList() {
+            const listEl = document.getElementById("wordList");
+            const unitWords = words.filter(w => w.unitId === currentUnitId);
+            
+            if(unitWords.length === 0) {
+                listEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📝</div>
+                        <div class="empty-text">还没有单词</div>
+                        <div class="empty-subtext">点击右上角"+ 添加"开始添加单词</div>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = unitWords.map((word, index) => `
+                <div class="word-item">
+                    <div class="word-content" onclick="openCardPage(${index})">
+                        <div class="word-foreign">${word.foreign}</div>
+                        <div class="word-native">
+                            ${word.native}
+                            ${word.pos ? `<span class="word-pos">(${word.pos})</span>` : ''}
+                        </div>
+                    </div>
+                    <button class="delete-word-btn" onclick="deleteWord('${word.id}')">删除</button>
+                </div>
+            `).join("");
+        }
+
+        function deleteWord(wordId) {
+            words = words.filter(w => w.id !== wordId);
+            localStorage.setItem("words", JSON.stringify(words));
+            renderWordList();
+        }
+
+        // 智能双语自动翻译（修复版：永远外语大中文小）
+        async function autoTranslate() {
+            const input = document.getElementById("foreignWord").value.trim();
+            const nativeInput = document.getElementById("nativeWord");
+
+            if(!input) {
+                nativeInput.value = "";
+                nativeInput.placeholder = "自动翻译中...";
+                document.getElementById("saveWordBtn").disabled = true;
+                return;
+            }
+
+            nativeInput.placeholder = "翻译中...";
+            document.getElementById("saveWordBtn").disabled = true;
+
+            try {
+                const unit = units.find(u => u.id === currentUnitId);
+                const isChinese = /[\u4e00-\u9fa5]/.test(input);
+                
+                let foreignWord, nativeWord, pos = "";
+                
+                if(config.apiType === "doubao" && config.doubaoApiKey && config.doubaoEndpoint) {
+                    // 使用豆包API（支持词性）
+                    let prompt;
+                    if(unit.lang === "en") {
+                        if(isChinese) {
+                            // 中文转英语：返回格式 "英语单词 (词性)"
+                            prompt = `请把这个中文翻译成英语，格式为：单词 (词性缩写)，多个释义用逗号分隔。只返回结果，不要任何解释。词性缩写：名词n.，动词v.，形容词adj.，副词adv.，介词prep.，连词conj.，代词pron.，数词num.，冠词art.，感叹词int.。要翻译的词：${input}`;
+                        } else {
+                            // 英语转中文：返回格式 "中文释义 (词性缩写)"
+                            prompt = `请把这个英文翻译成中文，格式为：释义 (词性缩写)，多个释义用逗号分隔。只返回结果，不要任何解释。词性缩写：名词n.，动词v.，形容词adj.，副词adv.，介词prep.，连词conj.，代词pron.，数词num.，冠词art.，感叹词int.。要翻译的词：${input}`;
+                        }
+                    } else { // 日语
+                        if(isChinese) {
+                            // 中文转日语：返回格式 "日语单词 (词性缩写)"
+                            prompt = `请把这个中文翻译成日语，格式为：单词 (词性缩写)，多个释义用逗号分隔。只返回结果，不要任何解释。词性缩写：名词n.，动词v.，形容词adj.，副词adv.，介词prep.，连词conj.，代词pron.，数词num.，冠词art.，感叹词int.。要翻译的词：${input}`;
+                        } else {
+                            // 日语转中文：返回格式 "中文释义 (词性缩写)"
+                            prompt = `请把这个日语翻译成中文，格式为：释义 (词性缩写)，多个释义用逗号分隔。只返回结果，不要任何解释。词性缩写：名词n.，动词v.，形容词adj.，副词adv.，介词prep.，连词conj.，代词pron.，数词num.，冠词art.，感叹词int.。要翻译的词：${input}`;
+                        }
+                    }
+
+                    const res = await fetch("https://ark.cn-beijing.volces.com/api/v3/chat/completions", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${config.doubaoApiKey}`
+                        },
+                        body: JSON.stringify({
+                            model: config.doubaoEndpoint,
+                            messages: [{ role: "user", content: prompt }],
+                            temperature: 0.1,
+                            max_tokens: 100
+                        })
+                    });
+
+                    const data = await res.json();
+                    if(data.choices && data.choices[0]) {
+                        const text = data.choices[0].message.content.trim();
+                        // 解析格式："单词 (词性)"
+                        const posMatch = text.match(/^(.+?)\s*\(([a-z]+\.)\)$/i);
+                        if(posMatch) {
+                            if(isChinese) {
+                                // 输入中文：翻译结果是外语
+                                foreignWord = posMatch[1].trim();
+                                nativeWord = input;
+                            } else {
+                                // 输入外语：翻译结果是中文
+                                foreignWord = input;
+                                nativeWord = posMatch[1].trim();
+                            }
+                            pos = posMatch[2];
+                        } else {
+                            // 没有解析到词性，按普通处理
+                            if(isChinese) {
+                                foreignWord = text;
+                                nativeWord = input;
+                            } else {
+                                foreignWord = input;
+                                nativeWord = text;
+                            }
+                        }
+                    } else {
+                        throw new Error("豆包API调用失败");
+                    }
+                } else {
+                    // 使用免费接口（不支持词性）
+                    let sourceLang, targetLang;
+                    if(unit.lang === "en") {
+                        sourceLang = isChinese ? "zh-CN" : "en";
+                        targetLang = isChinese ? "en" : "zh-CN";
+                    } else { // 日语
+                        sourceLang = isChinese ? "zh-CN" : "ja";
+                        targetLang = isChinese ? "ja" : "zh-CN";
+                    }
+
+                    const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(input)}&langpair=${sourceLang}|${targetLang}`);
+                    const data = await res.json();
+                    
+                    if(data.responseStatus === 200 && data.responseData) {
+                        const result = data.responseData.translatedText.trim();
+                        // 修复日语翻译带感叹号的问题
+                        const cleanResult = unit.lang === "ja" && result.endsWith("！") ? result.slice(0, -1) : result;
+                        
+                        if(isChinese) {
+                            // 输入中文：翻译结果是外语
+                            foreignWord = cleanResult;
+                            nativeWord = input;
+                        } else {
+                            // 输入外语：翻译结果是中文
+                            foreignWord = input;
+                            nativeWord = cleanResult;
+                        }
+                    } else {
+                        throw new Error("翻译失败");
+                    }
+                }
+
+                // 显示翻译结果
+                nativeInput.value = nativeWord;
+                // 存储临时数据用于保存
+                nativeInput.dataset.foreign = foreignWord;
+                nativeInput.dataset.pos = pos;
+                document.getElementById("saveWordBtn").disabled = false;
+            } catch (e) {
+                nativeInput.placeholder = "翻译失败，请手动输入";
+                nativeInput.value = "";
+                nativeInput.dataset.foreign = "";
+                nativeInput.dataset.pos = "";
+                console.error("翻译错误:", e);
+            }
+        }
+
+        function handleEnter(event) {
+            if(event.key === "Enter" && !document.getElementById("saveWordBtn").disabled) {
+                saveWord();
+            }
+        }
+
+        function saveWord() {
+            const nativeInput = document.getElementById("nativeWord");
+            const foreign = nativeInput.dataset.foreign || document.getElementById("foreignWord").value.trim();
+            const native = nativeInput.value.trim();
+            const pos = nativeInput.dataset.pos || "";
+
+            if(!foreign || !native) {
+                alert("请填写完整信息");
+                return;
+            }
+
+            const word = {
+                id: Date.now().toString(),
+                unitId: currentUnitId,
+                foreign, // 永远存储外语
+                native,  // 永远存储中文
+                pos,
+                time: new Date().toLocaleString()
+            };
+
+            words.push(word);
+            localStorage.setItem("words", JSON.stringify(words));
+
+            // 快捷添加：清空输入框，保持在当前页面
+            document.getElementById("foreignWord").value = "";
+            document.getElementById("nativeWord").value = "";
+            document.getElementById("nativeWord").dataset.foreign = "";
+            document.getElementById("nativeWord").dataset.pos = "";
+            document.getElementById("saveWordBtn").disabled = true;
+            document.getElementById("foreignWord").focus();
+
+            // 刷新单词列表
+            renderWordList();
+        }
+
+        // ===================== 单词卡片 =====================
+        function openCardPage(index) {
+            cardWords = words.filter(w => w.unitId === currentUnitId);
+            currentCardIndex = index;
+            const unit = units.find(u => u.id === currentUnitId);
+            
+            document.getElementById("cardUnitTitle").textContent = unit.name;
+            updateCard();
+            document.getElementById("cardPage").classList.add("active");
+            
+            // 添加滑动手势
+            initSwipeGesture();
+        }
+
+        function closeCardPage() {
+            document.getElementById("cardPage").classList.remove("active");
+        }
+
+        function updateCard() {
+            const word = cardWords[currentCardIndex];
+            document.getElementById("cardWord").textContent = word.foreign; // 永远显示大的外语
+            document.getElementById("cardTransText").textContent = word.native; // 永远显示小的中文
+            document.getElementById("cardPos").textContent = word.pos ? `(${word.pos})` : "";
+            document.getElementById("cardIndicator").textContent = `${currentCardIndex + 1} / ${cardWords.length}`;
+        }
+
+        function initSwipeGesture() {
+            const container = document.getElementById("cardContainer");
+            const card = document.getElementById("card");
+            let startX = 0;
+            let isDragging = false;
+
+            container.addEventListener("touchstart", (e) => {
+                startX = e.touches[0].clientX;
+                isDragging = true;
+            });
+
+            container.addEventListener("touchend", (e) => {
+                if(!isDragging) return;
+                isDragging = false;
+                
+                const endX = e.changedTouches[0].clientX;
+                const diffX = endX - startX;
+
+                if(diffX > 50) {
+                    // 向右滑：上一个单词
+                    prevWord();
+                } else if(diffX < -50) {
+                    // 向左滑：下一个单词
+                    nextWord();
+                }
+            });
+        }
+
+        function prevWord() {
+            if(currentCardIndex > 0) {
+                currentCardIndex--;
+                const card = document.getElementById("card");
+                card.classList.add("swipe-right");
+                setTimeout(() => {
+                    updateCard();
+                    card.classList.remove("swipe-right");
+                }, 250);
+            }
+        }
+
+        function nextWord() {
+            if(currentCardIndex < cardWords.length - 1) {
+                currentCardIndex++;
+                const card = document.getElementById("card");
+                card.classList.add("swipe-left");
+                setTimeout(() => {
+                    updateCard();
+                    card.classList.remove("swipe-left");
+                }, 250);
+            }
+        }
+
+        // 初始化
+        loadConfig();
+        renderUnitGrid();
+        toggleSaveUnitBtn();
+    </script>
+</body>
+</html>
