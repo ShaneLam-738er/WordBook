@@ -1,1668 +1,1768 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>单词本</title>
-    <style id="themeStyle">
-        /* 默认主题：现代苹果风格 */
-        :root {
-            --primary: #5b8def;
-            --secondary: #a855f7;
-            --success: #10b981;
-            --danger: #ef4444;
-            --bg: #f5f7ff;
-            --card-bg: white;
-            --text-primary: #1f2937;
-            --text-secondary: #6b7280;
-            --border: #e5e7eb;
-            --shadow: 0 8px 32px rgba(91, 141, 239, 0.15);
-            --radius: 24px;
-            --input-shadow: inset 0 2px 8px rgba(0,0,0,0.05);
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro SC", "PingFang SC", sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background: var(--bg);
-            color: var(--text-primary);
-            min-height: 100vh;
-        }
-
-        /* 导航栏 */
-        .navbar {
-            background: rgba(255,255,255,0.7);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-bottom: 1px solid rgba(255,255,255,0.5);
-            padding: 14px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-
-        .navbar-title {
-            font-size: 18px;
-            font-weight: 700;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .navbar-btn {
-            font-size: 16px;
-            font-weight: 600;
-            color: var(--primary);
-            background: none;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .navbar-btn:active {
-            background: rgba(91, 141, 239, 0.1);
-        }
-
-        .navbar-btn:disabled {
-            opacity: 0.3;
-            cursor: default;
-        }
-
-        /* 页面容器 */
-        .page {
-            display: none;
-            padding-bottom: 30px;
-        }
-
-        .page.active {
-            display: block;
-        }
-
-        /* 主题选择器 */
-        .theme-selector {
-            display: flex;
-            gap: 12px;
-            padding: 0 20px 20px 20px;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .theme-card {
-            min-width: 120px;
-            height: 80px;
-            border-radius: 16px;
-            cursor: pointer;
-            border: 3px solid transparent;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 600;
-            color: white;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
-        }
-
-        .theme-card.active {
-            border-color: var(--primary);
-            transform: scale(1.05);
-        }
-
-        /* 自定义主题面板 */
-        .custom-theme-panel {
-            margin: 0 20px 20px 20px;
-            background: var(--card-bg);
-            border-radius: var(--radius);
-            padding: 20px;
-            box-shadow: var(--shadow);
-            display: none;
-        }
-
-        .custom-theme-panel.active {
-            display: block;
-        }
-
-        .color-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-        }
-
-        .color-label {
-            font-size: 15px;
-            font-weight: 500;
-        }
-
-        .color-input {
-            width: 50px;
-            height: 36px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-
-        .slider-row {
-            margin-bottom: 20px;
-        }
-
-        .slider-label {
-            font-size: 15px;
-            font-weight: 500;
-            margin-bottom: 8px;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .slider {
-            width: 100%;
-            height: 6px;
-            border-radius: 3px;
-            background: var(--border);
-            outline: none;
-            -webkit-appearance: none;
-        }
-
-        .slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: var(--primary);
-            cursor: pointer;
-        }
-
-        .preview-card {
-            background: var(--card-bg);
-            border-radius: var(--radius);
-            padding: 20px;
-            margin-top: 20px;
-            box-shadow: var(--shadow);
-            text-align: center;
-        }
-
-        .preview-title {
-            font-size: 18px;
-            font-weight: 600;
-            margin-bottom: 10px;
-            color: var(--primary);
-        }
-
-        .preview-text {
-            font-size: 14px;
-            color: var(--text-secondary);
-        }
-
-        .theme-buttons {
-            display: flex;
-            gap: 12px;
-            margin-top: 20px;
-        }
-
-        .theme-btn {
-            flex: 1;
-            padding: 12px;
-            border-radius: 12px;
-            border: none;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .theme-btn.reset {
-            background: var(--bg);
-            color: var(--text-secondary);
-        }
-
-        .theme-btn.save {
-            background: var(--primary);
-            color: white;
-        }
-
-        /* 单元网格布局 */
-        .unit-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 16px;
-            padding: 0 20px 20px 20px;
-        }
-
-        .unit-card {
-            aspect-ratio: 1;
-            border-radius: var(--radius);
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: var(--shadow);
-            position: relative;
-        }
-
-        .unit-card:active {
-            transform: scale(0.96);
-        }
-
-        .unit-card.en {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-
-        .unit-card.ja {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            color: white;
-        }
-
-        .unit-icon {
-            font-size: 32px;
-            align-self: flex-end;
-        }
-
-        .unit-info {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .unit-name {
-            font-size: 18px;
-            font-weight: 600;
-        }
-
-        .unit-count {
-            font-size: 14px;
-            opacity: 0.9;
-        }
-
-        .unit-menu-btn {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            background: rgba(255,255,255,0.2);
-            border: none;
-            width: 28px;
-            height: 28px;
-            border-radius: 14px;
-            color: white;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        /* 单元菜单 */
-        .unit-menu {
-            position: fixed;
-            background: var(--card-bg);
-            border-radius: 16px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
-            z-index: 300;
-            overflow: hidden;
-            display: none;
-        }
-
-        .unit-menu.active {
-            display: block;
-        }
-
-        .menu-item {
-            padding: 14px 20px;
-            cursor: pointer;
-            transition: background 0.2s;
-            font-size: 16px;
-        }
-
-        .menu-item:active {
-            background: var(--bg);
-        }
-
-        .menu-item.danger {
-            color: var(--danger);
-        }
-
-        /* 合并单元弹窗 */
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
-            z-index: 400;
-            display: none;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .modal-overlay.active {
-            display: flex;
-        }
-
-        .modal {
-            background: var(--card-bg);
-            border-radius: 24px;
-            width: 90%;
-            max-width: 400px;
-            padding: 24px;
-        }
-
-        .modal-title {
-            font-size: 20px;
-            font-weight: 700;
-            margin-bottom: 20px;
-            text-align: center;
-        }
-
-        .modal-select {
-            width: 100%;
-            padding: 16px;
-            border-radius: 16px;
-            border: 1px solid var(--border);
-            font-size: 16px;
-            margin-bottom: 20px;
-            outline: none;
-        }
-
-        .modal-buttons {
-            display: flex;
-            gap: 12px;
-        }
-
-        .modal-btn {
-            flex: 1;
-            padding: 14px;
-            border-radius: 16px;
-            border: none;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .modal-btn.cancel {
-            background: var(--bg);
-            color: var(--text-secondary);
-        }
-
-        .modal-btn.confirm {
-            background: var(--primary);
-            color: white;
-        }
-
-        .modal-btn.danger {
-            background: var(--danger);
-            color: white;
-        }
-
-        /* 表单样式 */
-        .form-container {
-            margin: 20px;
-            background: var(--card-bg);
-            border-radius: var(--radius);
-            overflow: hidden;
-            box-shadow: var(--shadow);
-        }
-
-        .form-group {
-            padding: 20px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .form-group:last-child {
-            border-bottom: none;
-        }
-
-        .form-label {
-            font-size: 14px;
-            color: var(--text-secondary);
-            margin-bottom: 12px;
-            display: block;
-            font-weight: 500;
-        }
-
-        .form-input, .form-select {
-            width: 100%;
-            font-size: 17px;
-            border: none;
-            outline: none;
-            background: var(--bg);
-            padding: 16px;
-            border-radius: 16px;
-            box-shadow: var(--input-shadow);
-            transition: all 0.2s;
-        }
-
-        .form-input:focus, .form-select:focus {
-            background: var(--card-bg);
-            box-shadow: 0 0 0 3px rgba(91, 141, 239, 0.2);
-        }
-
-        .form-select {
-            appearance: none;
-            -webkit-appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 16px center;
-            padding-right: 40px;
-        }
-
-        .form-input::placeholder {
-            color: #9ca3af;
-        }
-
-        .submit-btn {
-            margin: 20px;
-            width: calc(100% - 40px);
-            padding: 16px;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-            border: none;
-            border-radius: 20px;
-            font-size: 17px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 4px 16px rgba(91, 141, 239, 0.3);
-        }
-
-        .submit-btn:active {
-            transform: scale(0.98);
-            box-shadow: 0 2px 8px rgba(91, 141, 239, 0.3);
-        }
-
-        .submit-btn:disabled {
-            background: #d1d5db;
-            box-shadow: none;
-            cursor: default;
-        }
-
-        /* API配置页面 */
-        .api-config {
-            margin: 0 20px 20px 20px;
-            background: var(--card-bg);
-            border-radius: var(--radius);
-            overflow: hidden;
-            box-shadow: var(--shadow);
-        }
-
-        .api-section {
-            padding: 20px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .api-section:last-child {
-            border-bottom: none;
-        }
-
-        .api-title {
-            font-size: 16px;
-            font-weight: 600;
-            margin-bottom: 12px;
-        }
-
-        .api-desc {
-            font-size: 14px;
-            color: var(--text-secondary);
-            margin-bottom: 16px;
-        }
-
-        .api-radio {
-            display: flex;
-            align-items: center;
-            margin-bottom: 12px;
-            cursor: pointer;
-        }
-
-        .api-radio input {
-            margin-right: 12px;
-            width: 18px;
-            height: 18px;
-        }
-
-        /* 快捷添加提示 */
-        .quick-hint {
-            margin: 0 20px 20px 20px;
-            font-size: 14px;
-            color: var(--text-secondary);
-            text-align: center;
-            background: rgba(255,255,255,0.7);
-            padding: 12px;
-            border-radius: 12px;
-        }
-
-        /* 单词列表 */
-        .word-list {
-            margin: 20px;
-            background: var(--card-bg);
-            border-radius: var(--radius);
-            overflow: hidden;
-            box-shadow: var(--shadow);
-        }
-
-        .word-item {
-            padding: 20px;
-            border-bottom: 1px solid var(--border);
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .word-item:last-child {
-            border-bottom: none;
-        }
-
-        .word-item:active {
-            background-color: var(--bg);
-        }
-
-        .word-content {
-            flex: 1;
-        }
-
-        .word-foreign {
-            font-size: 18px;
-            font-weight: 600;
-            margin-bottom: 6px;
-            color: var(--text-primary);
-        }
-
-        .word-native {
-            font-size: 15px;
-            color: var(--text-secondary);
-        }
-
-        .word-pos {
-            font-size: 12px;
-            color: var(--primary);
-            margin-left: 6px;
-            font-weight: 500;
-        }
-
-        .delete-word-btn {
-            background: var(--danger);
-            color: white;
-            border: none;
-            padding: 6px 12px;
-            border-radius: 8px;
-            font-size: 12px;
-            cursor: pointer;
-        }
-
-        /* 单词卡片 */
-        .card-page {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: var(--bg);
-            z-index: 200;
-            display: none;
-            flex-direction: column;
-        }
-
-        .card-page.active {
-            display: flex;
-        }
-
-        .card-container {
-            flex: 1;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 30px;
-            touch-action: pan-x;
-        }
-
-        .card {
-            width: 100%;
-            max-width: 380px;
-            aspect-ratio: 3/4;
-            background: var(--card-bg);
-            border-radius: 32px;
-            padding: 60px 30px;
-            box-shadow: 0 16px 64px rgba(0,0,0,0.1);
-            text-align: center;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            transition: transform 0.3s ease;
-        }
-
-        .card-word {
-            font-size: 56px;
-            font-weight: 700;
-            margin-bottom: 30px;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .card-trans {
-            font-size: 24px;
-            color: var(--text-secondary);
-            font-weight: 500;
-        }
-
-        .card-pos {
-            font-size: 16px;
-            color: var(--primary);
-            margin-left: 8px;
-            font-weight: 500;
-        }
-
-        .card-indicator {
-            text-align: center;
-            padding: 30px;
-            font-size: 15px;
-            color: var(--text-secondary);
-            font-weight: 500;
-        }
-
-        /* 空状态 */
-        .empty-state {
-            text-align: center;
-            padding: 100px 20px;
-            color: var(--text-secondary);
-        }
-
-        .empty-icon {
-            font-size: 80px;
-            margin-bottom: 30px;
-        }
-
-        .empty-text {
-            font-size: 18px;
-            margin-bottom: 10px;
-            font-weight: 600;
-        }
-
-        .empty-subtext {
-            font-size: 15px;
-            opacity: 0.8;
-        }
-
-        /* 滑动动画 */
-        .swipe-left {
-            transform: translateX(-120%) rotate(-5deg);
-            opacity: 0;
-        }
-
-        .swipe-right {
-            transform: translateX(120%) rotate(5deg);
-            opacity: 0;
-        }
-
-        /* 遮罩层 */
-        .overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.3);
-            z-index: 250;
-            display: none;
-        }
-
-        .overlay.active {
-            display: block;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>单词本 Pro</title>
+  <style>
+    :root {
+      --primary: #5b8def;
+      --secondary: #8b5cf6;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bg: #f5f7ff;
+      --surface: rgba(255,255,255,.78);
+      --card-bg: #ffffff;
+      --text-primary: #111827;
+      --text-secondary: #6b7280;
+      --muted: #9ca3af;
+      --border: rgba(17,24,39,.09);
+      --shadow: 0 18px 50px rgba(91, 141, 239, .16);
+      --shadow-soft: 0 8px 24px rgba(17,24,39,.08);
+      --radius: 24px;
+      --input-shadow: inset 0 1px 3px rgba(17,24,39,.06);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-height: 100vh;
+      color: var(--text-primary);
+      background:
+        radial-gradient(circle at 16% -10%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 34%),
+        radial-gradient(circle at 84% 2%, color-mix(in srgb, var(--secondary) 18%, transparent), transparent 32%),
+        linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 86%, #fff));
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro SC", "PingFang SC", "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { border: 0; cursor: pointer; }
+    .page { display: none; padding-bottom: calc(34px + var(--safe-bottom)); animation: fadeIn .22s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: calc(12px + var(--safe-top)) 18px 12px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+      background: var(--surface);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border-bottom: 1px solid rgba(255,255,255,.55);
+    }
+    .navbar .left { justify-self: start; }
+    .navbar .right { justify-self: end; display: flex; gap: 8px; align-items: center; }
+    .navbar-title {
+      justify-self: center;
+      min-width: 0;
+      max-width: 52vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -.02em;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .navbar-btn, .icon-btn {
+      min-height: 38px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+      font-weight: 700;
+      transition: transform .16s ease, background .16s ease, opacity .16s ease;
+    }
+    .navbar-btn:active, .icon-btn:active, .primary-btn:active, .secondary-btn:active { transform: scale(.96); }
+    .navbar-btn:disabled, .primary-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .ghost-btn { background: transparent; color: var(--text-secondary); }
+
+    .hero {
+      margin: 18px 18px 14px;
+      padding: 22px;
+      border-radius: calc(var(--radius) + 6px);
+      background:
+        linear-gradient(135deg, color-mix(in srgb, var(--primary) 88%, #fff), color-mix(in srgb, var(--secondary) 78%, #fff));
+      color: #fff;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 160px;
+      height: 160px;
+      right: -60px;
+      top: -50px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.18);
+    }
+    .hero h1 { font-size: 28px; line-height: 1.08; letter-spacing: -.04em; margin-bottom: 8px; }
+    .hero p { font-size: 14px; opacity: .9; max-width: 78%; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+      position: relative;
+      z-index: 1;
+    }
+    .stat {
+      padding: 12px 10px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.18);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .stat strong { display: block; font-size: 20px; }
+    .stat span { font-size: 12px; opacity: .85; }
+
+    .toolbar {
+      margin: 0 18px 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      box-shadow: var(--shadow-soft);
+    }
+    .search-wrap input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 15px;
+    }
+    .chip-row { display: flex; gap: 10px; margin: 0 18px 16px; overflow-x: auto; padding-bottom: 2px; }
+    .chip {
+      white-space: nowrap;
+      padding: 9px 13px;
+      border-radius: 999px;
+      color: var(--text-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .chip.active { color: #fff; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-color: transparent; }
+
+    .unit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      padding: 0 18px 20px;
+    }
+    .unit-card {
+      min-height: 168px;
+      border-radius: calc(var(--radius) + 2px);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      color: #fff;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .unit-card:hover { transform: translateY(-2px); }
+    .unit-card:active { transform: scale(.97); }
+    .unit-card::after {
+      content: "";
+      position: absolute;
+      width: 130px;
+      height: 130px;
+      right: -52px;
+      top: -44px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.16);
+    }
+    .unit-card.en { background: linear-gradient(135deg, #4f7cff 0%, #7c3aed 100%); }
+    .unit-card.ja { background: linear-gradient(135deg, #ff6b9d 0%, #f97316 100%); }
+    .unit-top { display: flex; justify-content: space-between; align-items: flex-start; position: relative; z-index: 1; }
+    .unit-icon { font-size: 32px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.16)); }
+    .unit-menu-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(255,255,255,.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 20px;
+      line-height: 1;
+    }
+    .unit-name { font-size: 18px; font-weight: 850; line-height: 1.22; word-break: break-word; position: relative; z-index: 1; }
+    .unit-count { margin-top: 8px; font-size: 13px; opacity: .88; position: relative; z-index: 1; }
+    .progress-bar {
+      margin-top: 12px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.22);
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+    }
+    .progress-bar span { display: block; height: 100%; width: 0%; background: rgba(255,255,255,.82); border-radius: inherit; }
+
+    .panel, .form-container, .word-list, .api-config, .custom-theme-panel {
+      margin: 18px;
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) + 2px);
+      background: var(--surface);
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+    }
+    .section-title {
+      padding: 20px 18px 8px;
+      font-size: 18px;
+      font-weight: 850;
+      letter-spacing: -.02em;
+    }
+    .form-group, .api-section { padding: 18px; border-bottom: 1px solid var(--border); }
+    .form-group:last-child, .api-section:last-child { border-bottom: 0; }
+    .form-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .form-input, .form-select, textarea.form-input {
+      width: 100%;
+      border: 1px solid transparent;
+      outline: none;
+      background: color-mix(in srgb, var(--bg) 72%, var(--card-bg));
+      color: var(--text-primary);
+      padding: 15px 16px;
+      border-radius: 18px;
+      box-shadow: var(--input-shadow);
+      font-size: 16px;
+      transition: border .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+    .form-input:focus, .form-select:focus {
+      border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+      background: var(--card-bg);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent);
+    }
+    .form-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%), linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+      background-position: calc(100% - 22px) 52%, calc(100% - 16px) 52%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+      padding-right: 42px;
+    }
+    textarea.form-input { min-height: 86px; resize: vertical; line-height: 1.5; }
+    .primary-btn, .secondary-btn, .danger-btn {
+      width: 100%;
+      min-height: 50px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 850;
+      transition: transform .16s ease, opacity .16s ease;
+    }
+    .primary-btn { background: linear-gradient(135deg, var(--primary), var(--secondary)); box-shadow: 0 10px 22px color-mix(in srgb, var(--primary) 28%, transparent); }
+    .secondary-btn { color: var(--text-primary); background: color-mix(in srgb, var(--bg) 80%, var(--card-bg)); border: 1px solid var(--border); }
+    .danger-btn { background: var(--danger); }
+    .button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 18px; }
+    .submit-wrap { padding: 0 18px 18px; }
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--bg) 74%, var(--card-bg));
+    }
+    .segment-btn {
+      min-height: 38px;
+      border-radius: 14px;
+      color: var(--text-secondary);
+      background: transparent;
+      font-size: 13px;
+      font-weight: 850;
+      transition: background .16s ease, color .16s ease, transform .16s ease;
+    }
+    .segment-btn.active {
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      box-shadow: 0 8px 18px color-mix(in srgb, var(--primary) 22%, transparent);
+    }
+    .segment-btn:active { transform: scale(.97); }
+    .inline-help { margin-top: 8px; color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
+    .api-hint { margin-top: 10px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+    .api-hint code { color: var(--text-primary); font-weight: 800; }
+
+
+    .word-list { margin-top: 0; }
+    .word-item {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      transition: background .16s ease;
+    }
+    .word-item:last-child { border-bottom: 0; }
+    .word-item:active { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+    .word-foreign { font-size: 18px; font-weight: 850; line-height: 1.26; word-break: break-word; }
+    .word-native { margin-top: 5px; color: var(--text-secondary); font-size: 14px; line-height: 1.35; word-break: break-word; }
+    .word-pos {
+      display: inline-flex;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      font-size: 12px;
+      font-weight: 800;
+      vertical-align: 1px;
+    }
+    .delete-word-btn {
+      padding: 8px 10px;
+      border-radius: 12px;
+      color: var(--danger);
+      background: color-mix(in srgb, var(--danger) 10%, transparent);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .theme-selector {
+      display: flex;
+      gap: 12px;
+      padding: 0 18px 18px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .theme-card {
+      min-width: 122px;
+      height: 82px;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 850;
+      text-shadow: 0 1px 3px rgba(0,0,0,.2);
+      border: 3px solid transparent;
+      box-shadow: var(--shadow-soft);
+    }
+    .theme-card.active { border-color: color-mix(in srgb, var(--primary) 55%, #fff); transform: translateY(-1px); }
+    .custom-theme-panel { display: none; padding: 18px; }
+    .custom-theme-panel.active { display: block; }
+    .color-row, .slider-row { margin-bottom: 16px; }
+    .color-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .color-label, .slider-label { font-size: 14px; font-weight: 800; color: var(--text-secondary); }
+    .slider-label { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .color-input {
+      width: 54px;
+      height: 38px;
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+    }
+    .slider { width: 100%; accent-color: var(--primary); }
+    .api-radio { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-weight: 800; }
+    .api-radio input { width: 20px; height: 20px; accent-color: var(--primary); }
+    .api-desc { margin: 6px 0 12px 32px; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+
+    .quick-hint, .status-pill {
+      margin: 0 18px 14px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      color: var(--text-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .status-pill.ok { color: color-mix(in srgb, var(--success) 76%, #111); }
+    .status-pill.warn { color: color-mix(in srgb, var(--warning) 80%, #111); }
+    .status-pill.err { color: var(--danger); }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 78px 20px;
+      color: var(--text-secondary);
+    }
+    .empty-icon { font-size: 70px; margin-bottom: 22px; filter: drop-shadow(0 12px 20px rgba(17,24,39,.08)); }
+    .empty-text { color: var(--text-primary); font-size: 19px; font-weight: 850; margin-bottom: 8px; }
+    .empty-subtext { font-size: 14px; line-height: 1.5; }
+
+    .overlay, .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 250;
+      display: none;
+      background: rgba(17,24,39,.38);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .overlay.active, .modal-overlay.active { display: block; }
+    .unit-menu {
+      position: fixed;
+      min-width: 160px;
+      z-index: 300;
+      display: none;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--card-bg);
+      box-shadow: 0 18px 50px rgba(17,24,39,.2);
+    }
+    .unit-menu.active { display: block; }
+    .menu-item { padding: 14px 18px; font-weight: 750; }
+    .menu-item:active { background: var(--bg); }
+    .menu-item.danger { color: var(--danger); }
+    .modal-overlay { z-index: 400; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 28px;
+      background: var(--card-bg);
+      box-shadow: 0 22px 70px rgba(17,24,39,.24);
+      padding: 24px;
+      animation: pop .2s ease;
+    }
+    @keyframes pop { from { transform: scale(.96); opacity: .5; } to { transform: scale(1); opacity: 1; } }
+    .modal-title { text-align: center; font-size: 20px; font-weight: 900; margin-bottom: 10px; }
+    .modal-desc { text-align: center; color: var(--text-secondary); font-size: 14px; line-height: 1.5; margin-bottom: 20px; }
+    .modal-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+    .modal-select { width: 100%; }
+
+    .card-page {
+      position: fixed;
+      inset: 0;
+      z-index: 220;
+      display: none;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 34%),
+        var(--bg);
+    }
+    .card-page.active { display: flex; }
+    .card-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 26px;
+      touch-action: pan-x;
+    }
+    .card {
+      width: min(100%, 390px);
+      min-height: min(62vh, 560px);
+      border: 1px solid rgba(255,255,255,.64);
+      border-radius: 34px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--card-bg) 96%, #fff), var(--card-bg));
+      box-shadow: 0 24px 80px rgba(17,24,39,.14);
+      padding: 38px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      transition: transform .25s ease, opacity .25s ease;
+      user-select: none;
+    }
+    .card-word {
+      font-size: clamp(38px, 12vw, 64px);
+      line-height: 1.08;
+      font-weight: 950;
+      letter-spacing: -.05em;
+      word-break: break-word;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 24px;
+    }
+    .card-trans { font-size: 23px; color: var(--text-secondary); font-weight: 800; line-height: 1.42; }
+    .card-note { margin-top: 18px; color: var(--muted); font-size: 13px; }
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 26px 20px;
+    }
+    .card-indicator {
+      text-align: center;
+      color: var(--text-secondary);
+      font-weight: 800;
+      font-size: 14px;
+      padding: 8px 0 16px;
+    }
+    .swipe-left { transform: translateX(-120%) rotate(-5deg); opacity: 0; }
+    .swipe-right { transform: translateX(120%) rotate(5deg); opacity: 0; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + var(--safe-bottom));
+      z-index: 600;
+      transform: translateX(-50%) translateY(24px);
+      opacity: 0;
+      pointer-events: none;
+      min-width: 220px;
+      max-width: calc(100vw - 36px);
+      padding: 13px 16px;
+      border-radius: 18px;
+      color: #fff;
+      background: rgba(17,24,39,.9);
+      box-shadow: 0 16px 40px rgba(17,24,39,.22);
+      text-align: center;
+      font-weight: 750;
+      transition: opacity .22s ease, transform .22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (min-width: 760px) {
+      body { max-width: 760px; margin: 0 auto; }
+      .unit-grid { grid-template-columns: repeat(3, 1fr); }
+      .hero p { max-width: 62%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
 </head>
 <body>
-    <!-- 遮罩层 -->
-    <div class="overlay" id="overlay" onclick="closeAllMenus()"></div>
+  <div class="overlay" id="overlay" onclick="closeAllMenus()"></div>
 
-    <!-- 单元菜单 -->
-    <div class="unit-menu" id="unitMenu">
-        <div class="menu-item" onclick="mergeUnit()">合并单元</div>
-        <div class="menu-item danger" onclick="deleteUnit()">删除单元</div>
+  <div class="unit-menu" id="unitMenu" role="menu">
+    <div class="menu-item" onclick="renameUnit()">重命名单元</div>
+    <div class="menu-item" onclick="mergeUnit()">合并单元</div>
+    <div class="menu-item" onclick="exportUnit()">导出单元</div>
+    <div class="menu-item danger" onclick="deleteUnit()">删除单元</div>
+  </div>
+
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <div class="modal-title">确定删除这个单元？</div>
+      <div class="modal-desc">所有单词也会被删除，此操作不可恢复。</div>
+      <div class="modal-buttons">
+        <button class="secondary-btn" onclick="closeModal('deleteModal')">取消</button>
+        <button class="danger-btn" onclick="confirmDeleteUnit()">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="mergeModal">
+    <div class="modal">
+      <div class="modal-title">合并到哪个单元？</div>
+      <select class="form-select modal-select" id="mergeTargetSelect"></select>
+      <div class="modal-buttons">
+        <button class="secondary-btn" onclick="closeModal('mergeModal')">取消</button>
+        <button class="primary-btn" onclick="confirmMergeUnit()">合并</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="renameModal">
+    <div class="modal">
+      <div class="modal-title">重命名单元</div>
+      <input type="text" class="form-input" id="renameUnitInput" placeholder="输入新名称" />
+      <div class="modal-buttons">
+        <button class="secondary-btn" onclick="closeModal('renameModal')">取消</button>
+        <button class="primary-btn" onclick="confirmRenameUnit()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="page active" id="homePage">
+    <div class="navbar">
+      <div class="left"></div>
+      <div class="navbar-title">单词本 Pro</div>
+      <div class="right">
+        <button class="navbar-btn" onclick="showPage('settingsPage')" aria-label="设置">⚙️</button>
+        <button class="navbar-btn" onclick="showPage('newUnitPage')">+ 新建</button>
+      </div>
     </div>
 
-    <!-- 删除确认弹窗 -->
-    <div class="modal-overlay" id="deleteModal">
-        <div class="modal">
-            <div class="modal-title">确定删除这个单元？</div>
-            <div style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">
-                所有单词也会被删除，此操作不可恢复
-            </div>
-            <div class="modal-buttons">
-                <button class="modal-btn cancel" onclick="closeModal('deleteModal')">取消</button>
-                <button class="modal-btn danger" onclick="confirmDeleteUnit()">删除</button>
-            </div>
-        </div>
+    <section class="hero">
+      <h1>今天也记几个词</h1>
+      <p>自动翻译、连续添加、滑动复习。你的词库只保存在本机浏览器。</p>
+      <div class="stats">
+        <div class="stat"><strong id="statUnits">0</strong><span>单元</span></div>
+        <div class="stat"><strong id="statWords">0</strong><span>单词</span></div>
+        <div class="stat"><strong id="statLangs">0</strong><span>语种</span></div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <label class="search-wrap" aria-label="搜索单元">
+        <span>🔎</span>
+        <input id="unitSearch" placeholder="搜索单元名称" oninput="renderUnitGrid()" />
+      </label>
+      <button class="icon-btn" onclick="quickStartReview()" title="随机复习">🎴</button>
     </div>
 
-    <!-- 合并单元弹窗 -->
-    <div class="modal-overlay" id="mergeModal">
-        <div class="modal">
-            <div class="modal-title">合并到哪个单元？</div>
-            <select class="modal-select" id="mergeTargetSelect"></select>
-            <div class="modal-buttons">
-                <button class="modal-btn cancel" onclick="closeModal('mergeModal')">取消</button>
-                <button class="modal-btn confirm" onclick="confirmMergeUnit()">合并</button>
-            </div>
-        </div>
+    <div class="chip-row" id="langChips">
+      <button class="chip active" data-filter="all" onclick="setLangFilter('all')">全部</button>
+      <button class="chip" data-filter="en" onclick="setLangFilter('en')">英语</button>
+      <button class="chip" data-filter="ja" onclick="setLangFilter('ja')">日语</button>
     </div>
 
-    <!-- 首页：单元网格 -->
-    <div class="page active" id="homePage">
-        <div class="navbar">
-            <div class="navbar-title">单词本</div>
-            <div style="display: flex; gap: 8px;">
-                <button class="navbar-btn" onclick="showPage('settingsPage')">⚙️</button>
-                <button class="navbar-btn" onclick="showPage('newUnitPage')">+ 新建</button>
-            </div>
-        </div>
-        
-        <div id="unitGrid" class="unit-grid"></div>
+    <div id="unitGrid" class="unit-grid"></div>
+  </div>
+
+  <div class="page" id="settingsPage">
+    <div class="navbar">
+      <div class="left"><button class="navbar-btn ghost-btn" onclick="showPage('homePage')">← 返回</button></div>
+      <div class="navbar-title">设置</div>
+      <div class="right"></div>
     </div>
 
-    <!-- 设置页面 -->
-    <div class="page" id="settingsPage">
-        <div class="navbar">
-            <button class="navbar-btn" onclick="showPage('homePage')">← 返回</button>
-            <div class="navbar-title">设置</div>
-            <div></div>
-        </div>
-
-        <div style="padding: 20px;">
-            <h3 style="margin-bottom: 16px; font-size: 18px;">选择主题</h3>
-        </div>
-        
-        <div class="theme-selector" id="themeSelector">
-            <div class="theme-card active" data-theme="modern" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">现代</div>
-            <div class="theme-card" data-theme="apple" style="background: linear-gradient(135deg, #007aff 0%, #5856d6 100%);">苹果</div>
-            <div class="theme-card" data-theme="cute" style="background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);">可爱</div>
-            <div class="theme-card" data-theme="dark" style="background: linear-gradient(135deg, #232526 0%, #414345 100%);">深色</div>
-            <div class="theme-card" data-theme="nature" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">自然</div>
-            <div class="theme-card" data-theme="custom" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">自定义</div>
-        </div>
-
-        <!-- 自定义主题面板 -->
-        <div class="custom-theme-panel" id="customThemePanel">
-            <div class="color-row">
-                <span class="color-label">主色调</span>
-                <input type="color" class="color-input" id="primaryColor" value="#5b8def" oninput="updateCustomTheme()">
-            </div>
-            
-            <div class="color-row">
-                <span class="color-label">次色调</span>
-                <input type="color" class="color-input" id="secondaryColor" value="#a855f7" oninput="updateCustomTheme()">
-            </div>
-            
-            <div class="color-row">
-                <span class="color-label">背景色</span>
-                <input type="color" class="color-input" id="bgColor" value="#f5f7ff" oninput="updateCustomTheme()">
-            </div>
-            
-            <div class="color-row">
-                <span class="color-label">卡片背景</span>
-                <input type="color" class="color-input" id="cardBgColor" value="#ffffff" oninput="updateCustomTheme()">
-            </div>
-            
-            <div class="color-row">
-                <span class="color-label">文字颜色</span>
-                <input type="color" class="color-input" id="textColor" value="#1f2937" oninput="updateCustomTheme()">
-            </div>
-            
-            <div class="slider-row">
-                <div class="slider-label">
-                    <span>圆角大小</span>
-                    <span id="radiusValue">24px</span>
-                </div>
-                <input type="range" class="slider" id="radiusSlider" min="0" max="40" value="24" oninput="updateCustomTheme()">
-            </div>
-            
-            <div class="slider-row">
-                <div class="slider-label">
-                    <span>阴影强度</span>
-                    <span id="shadowValue">15%</span>
-                </div>
-                <input type="range" class="slider" id="shadowSlider" min="0" max="50" value="15" oninput="updateCustomTheme()">
-            </div>
-            
-            <div class="preview-card">
-                <div class="preview-title">预览效果</div>
-                <div class="preview-text">这是你自定义的主题效果，所有修改都会实时生效</div>
-            </div>
-            
-            <div class="theme-buttons">
-                <button class="theme-btn reset" onclick="resetCustomTheme()">重置默认</button>
-                <button class="theme-btn save" onclick="saveCustomTheme()">保存主题</button>
-            </div>
-        </div>
-
-        <div style="padding: 20px;">
-            <h3 style="margin-bottom: 16px; font-size: 18px;">翻译API设置</h3>
-        </div>
-
-        <div class="api-config">
-            <div class="api-section">
-                <div class="api-radio">
-                    <input type="radio" name="apiType" id="freeApi" value="free" checked onchange="updateApiConfig()">
-                    <label for="freeApi">免费公共接口</label>
-                </div>
-                <div class="api-desc">无需配置，直接使用，翻译质量一般，不支持词性</div>
-            </div>
-
-            <div class="api-section">
-                <div class="api-radio">
-                    <input type="radio" name="apiType" id="doubaoApi" value="doubao" onchange="updateApiConfig()">
-                    <label for="doubaoApi">豆包API（强烈推荐）</label>
-                </div>
-                <div class="api-desc">翻译质量最好，支持词性显示，需要申请API Key</div>
-                
-                <div class="form-group" style="padding: 0; margin-top: 16px;">
-                    <label class="form-label">API Key</label>
-                    <input type="text" class="form-input" id="doubaoApiKey" placeholder="ark_开头的API Key" oninput="saveApiConfig()">
-                </div>
-                
-                <div class="form-group" style="padding: 0; margin-top: 16px;">
-                    <label class="form-label">接入点ID</label>
-                    <input type="text" class="form-input" id="doubaoEndpoint" placeholder="ep_开头的接入点ID" oninput="saveApiConfig()">
-                </div>
-            </div>
-        </div>
+    <div class="section-title">选择主题</div>
+    <div class="theme-selector" id="themeSelector">
+      <div class="theme-card active" data-theme="modern" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">现代</div>
+      <div class="theme-card" data-theme="apple" style="background: linear-gradient(135deg, #007aff 0%, #5856d6 100%);">苹果</div>
+      <div class="theme-card" data-theme="cute" style="background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);">可爱</div>
+      <div class="theme-card" data-theme="dark" style="background: linear-gradient(135deg, #232526 0%, #414345 100%);">深色</div>
+      <div class="theme-card" data-theme="nature" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">自然</div>
+      <div class="theme-card" data-theme="custom" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">自定义</div>
     </div>
 
-    <!-- 新建单元页面 -->
-    <div class="page" id="newUnitPage">
-        <div class="navbar">
-            <button class="navbar-btn" onclick="showPage('homePage')">取消</button>
-            <div class="navbar-title">新建单元</div>
-            <button class="navbar-btn" onclick="saveUnit()" id="saveUnitBtn">保存</button>
-        </div>
-        
-        <div class="form-container">
-            <div class="form-group">
-                <label class="form-label">单元名称</label>
-                <input type="text" class="form-input" id="newUnitName" placeholder="例如：日常英语、日语N5词汇" oninput="toggleSaveUnitBtn()">
-            </div>
-            <div class="form-group">
-                <label class="form-label">语言</label>
-                <select class="form-select" id="newUnitLang">
-                    <option value="en">🇬🇧 英语</option>
-                    <option value="ja">🇯🇵 日语</option>
-                </select>
-            </div>
-        </div>
+    <div class="custom-theme-panel" id="customThemePanel">
+      <div class="color-row"><span class="color-label">主色调</span><input type="color" class="color-input" id="primaryColor" value="#5b8def" oninput="updateCustomTheme()"></div>
+      <div class="color-row"><span class="color-label">次色调</span><input type="color" class="color-input" id="secondaryColor" value="#8b5cf6" oninput="updateCustomTheme()"></div>
+      <div class="color-row"><span class="color-label">背景色</span><input type="color" class="color-input" id="bgColor" value="#f5f7ff" oninput="updateCustomTheme()"></div>
+      <div class="color-row"><span class="color-label">卡片背景</span><input type="color" class="color-input" id="cardBgColor" value="#ffffff" oninput="updateCustomTheme()"></div>
+      <div class="color-row"><span class="color-label">文字颜色</span><input type="color" class="color-input" id="textColor" value="#111827" oninput="updateCustomTheme()"></div>
+      <div class="slider-row"><div class="slider-label"><span>圆角大小</span><span id="radiusValue">24px</span></div><input type="range" class="slider" id="radiusSlider" min="8" max="40" value="24" oninput="updateCustomTheme()"></div>
+      <div class="slider-row"><div class="slider-label"><span>阴影强度</span><span id="shadowValue">16%</span></div><input type="range" class="slider" id="shadowSlider" min="0" max="45" value="16" oninput="updateCustomTheme()"></div>
+      <div class="button-row" style="padding: 0; margin-top: 18px;">
+        <button class="secondary-btn" onclick="resetCustomTheme()">重置默认</button>
+        <button class="primary-btn" onclick="saveCustomTheme()">保存主题</button>
+      </div>
     </div>
 
-    <!-- 单词列表页面 -->
-    <div class="page" id="wordListPage">
-        <div class="navbar">
-            <button class="navbar-btn" onclick="showPage('homePage')">← 返回</button>
-            <div class="navbar-title" id="currentUnitTitle">单元名称</div>
-            <button class="navbar-btn" onclick="showPage('addWordPage')">+ 添加</button>
+    <div class="section-title">翻译设置</div>
+    <div class="api-config">
+      <div class="api-section">
+        <label class="api-radio">
+          <input type="radio" name="apiType" id="freeApi" value="free" checked onchange="updateApiConfig()">
+          <span>免费公共接口</span>
+        </label>
+        <div class="api-desc">无需配置。已加入防抖、请求取消和备用接口，失败时可手动填写。</div>
+      </div>
+      <div class="api-section">
+        <label class="api-radio">
+          <input type="radio" name="apiType" id="nvidiaApi" value="nvidia" onchange="updateApiConfig()">
+          <span>NVIDIA DeepSeek-V4 Pro</span>
+        </label>
+        <div class="api-desc">兼容 OpenAI 协议，base_url 固定为 NVIDIA。适合中日文易混词的 AI 翻译与词性识别。</div>
+        <div class="form-group" style="padding:0; border:0; margin-top:14px;">
+          <label class="form-label">NVIDIA API Key</label>
+          <input type="password" class="form-input" id="nvidiaApiKey" placeholder="nvapi- 开头的 API Key" oninput="saveApiConfig()">
         </div>
-        
-        <div id="wordList" class="word-list"></div>
+        <div class="form-group" style="padding:0; border:0; margin-top:14px;">
+          <label class="form-label">模型 ID</label>
+          <input type="text" class="form-input" id="nvidiaModel" placeholder="deepseek-ai/deepseek-v4-pro" oninput="saveApiConfig()">
+        </div>
+        <div class="api-hint">调用地址：<code>https://integrate.api.nvidia.com/v1/chat/completions</code></div>
+      </div>
+      <div class="api-section">
+        <label class="api-radio">
+          <input type="radio" name="apiType" id="doubaoApi" value="doubao" onchange="updateApiConfig()">
+          <span>豆包 API</span>
+        </label>
+        <div class="api-desc">翻译质量更好，支持词性。API Key 仅保存在本机 localStorage。</div>
+        <div class="form-group" style="padding:0; border:0; margin-top:14px;">
+          <label class="form-label">API Key</label>
+          <input type="password" class="form-input" id="doubaoApiKey" placeholder="ark_ 开头的 API Key" oninput="saveApiConfig()">
+        </div>
+        <div class="form-group" style="padding:0; border:0; margin-top:14px;">
+          <label class="form-label">接入点 ID / 模型 ID</label>
+          <input type="text" class="form-input" id="doubaoEndpoint" placeholder="ep_ 开头的接入点 ID" oninput="saveApiConfig()">
+        </div>
+      </div>
     </div>
 
-    <!-- 添加单词页面（快捷连续添加） -->
-    <div class="page" id="addWordPage">
-        <div class="navbar">
-            <button class="navbar-btn" onclick="showPage('wordListPage')">完成</button>
-            <div class="navbar-title" id="addWordTitle">添加单词</div>
-            <button class="navbar-btn" onclick="saveWord()" id="saveWordBtn">保存</button>
-        </div>
-        
-        <div class="form-container">
-            <div class="form-group">
-                <label class="form-label" id="inputLabel">输入单词（支持中英互译）</label>
-                <input type="text" class="form-input" id="foreignWord" placeholder="输入中文或外语" oninput="autoTranslate()" onkeypress="handleEnter(event)">
-            </div>
-            <div class="form-group">
-                <label class="form-label">翻译结果</label>
-                <input type="text" class="form-input" id="nativeWord" placeholder="自动翻译中...">
-            </div>
-        </div>
-        
-        <div class="quick-hint">💡 按回车键快速保存，继续添加下一个单词</div>
+    <div class="section-title">数据</div>
+    <div class="panel">
+      <div class="button-row">
+        <button class="secondary-btn" onclick="exportAll()">导出全部</button>
+        <button class="secondary-btn" onclick="document.getElementById('importFile').click()">导入备份</button>
+      </div>
+      <input id="importFile" type="file" accept="application/json" hidden onchange="importBackup(event)" />
     </div>
+  </div>
 
-    <!-- 单词卡片页面 -->
-    <div class="card-page" id="cardPage">
-        <div class="navbar">
-            <button class="navbar-btn" onclick="closeCardPage()">完成</button>
-            <div class="navbar-title" id="cardUnitTitle">单元名称</div>
-            <div></div>
-        </div>
-        
-        <div class="card-container" id="cardContainer">
-            <div class="card" id="card">
-                <div class="card-word" id="cardWord"></div>
-                <div class="card-trans">
-                    <span id="cardTransText"></span>
-                    <span id="cardPos" class="card-pos"></span>
-                </div>
-            </div>
-        </div>
-        
-        <div class="card-indicator" id="cardIndicator">1 / 1</div>
+  <div class="page" id="newUnitPage">
+    <div class="navbar">
+      <div class="left"><button class="navbar-btn ghost-btn" onclick="showPage('homePage')">取消</button></div>
+      <div class="navbar-title">新建单元</div>
+      <div class="right"><button class="navbar-btn" onclick="saveUnit()" id="saveUnitBtn">保存</button></div>
     </div>
+    <div class="form-container">
+      <div class="form-group">
+        <label class="form-label">单元名称</label>
+        <input type="text" class="form-input" id="newUnitName" placeholder="例如：日常英语、日语 N5 词汇" oninput="toggleSaveUnitBtn()" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">语言</label>
+        <select class="form-select" id="newUnitLang">
+          <option value="en">🇬🇧 英语</option>
+          <option value="ja">🇯🇵 日语</option>
+        </select>
+      </div>
+    </div>
+  </div>
 
-    <script>
-        // ===================== 全局配置 =====================
-        let config = JSON.parse(localStorage.getItem("wordAppConfig")) || {
-            theme: "modern",
-            customTheme: {
-                primary: "#5b8def",
-                secondary: "#a855f7",
-                bg: "#f5f7ff",
-                cardBg: "#ffffff",
-                text: "#1f2937",
-                radius: 24,
-                shadow: 15
-            },
-            apiType: "free",
-            doubaoApiKey: "",
-            doubaoEndpoint: ""
+  <div class="page" id="wordListPage">
+    <div class="navbar">
+      <div class="left"><button class="navbar-btn ghost-btn" onclick="showPage('homePage')">← 返回</button></div>
+      <div class="navbar-title" id="currentUnitTitle">单元名称</div>
+      <div class="right"><button class="navbar-btn" onclick="showPage('addWordPage')">+ 添加</button></div>
+    </div>
+    <div class="toolbar" style="margin-top:18px;">
+      <label class="search-wrap" aria-label="搜索单词">
+        <span>🔎</span>
+        <input id="wordSearch" placeholder="搜索单词或翻译" oninput="renderWordList()" />
+      </label>
+      <button class="icon-btn" onclick="openCardPage(0)" title="开始复习">🎴</button>
+    </div>
+    <div id="wordList" class="word-list"></div>
+  </div>
+
+  <div class="page" id="addWordPage">
+    <div class="navbar">
+      <div class="left"><button class="navbar-btn ghost-btn" onclick="showPage('wordListPage')">完成</button></div>
+      <div class="navbar-title" id="addWordTitle">添加单词</div>
+      <div class="right"><button class="navbar-btn" onclick="saveWord()" id="saveWordBtn">保存</button></div>
+    </div>
+    <div class="status-pill" id="translateStatus">输入后会自动翻译；也可以手动指定方向并修改结果。</div>
+    <div class="form-container">
+      <div class="form-group">
+        <label class="form-label"><span>翻译方向</span><span id="directionHint">自动识别</span></label>
+        <div class="segmented" id="directionSelector">
+          <button type="button" class="segment-btn active" data-direction="auto" onclick="setDirectionMode('auto')">自动</button>
+          <button type="button" class="segment-btn" data-direction="zh2foreign" onclick="setDirectionMode('zh2foreign')" id="zhToForeignBtn">中 → 外</button>
+          <button type="button" class="segment-btn" data-direction="foreign2zh" onclick="setDirectionMode('foreign2zh')" id="foreignToZhBtn">外 → 中</button>
+        </div>
+        <div class="inline-help" id="directionHelp">遇到“愛”“手紙”“勉強”这类中日写法相近的词时，建议手动指定方向。</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="inputLabel"><span>输入单词</span><span id="inputSideHint">自动判断</span></label>
+        <input type="text" class="form-input" id="foreignWord" placeholder="输入中文、英文或日文" oninput="autoTranslate()" onkeydown="handleEnter(event)" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label class="form-label"><span>翻译结果</span><span id="posHint"></span></label>
+        <input type="text" class="form-input" id="nativeWord" placeholder="等待输入..." oninput="manualTranslationChanged()" onkeydown="handleEnter(event)" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">词性（可选）</label>
+        <input type="text" class="form-input" id="posInput" placeholder="例如 n. / v. / adj." oninput="manualTranslationChanged()" />
+      </div>
+    </div>
+    <div class="quick-hint">💡 回车可快速保存并继续添加。翻译不稳定时，保存按钮不会被锁死，你可以手动填写。</div>
+  </div>
+
+  <div class="card-page" id="cardPage">
+    <div class="navbar">
+      <div class="left"><button class="navbar-btn ghost-btn" onclick="closeCardPage()">完成</button></div>
+      <div class="navbar-title" id="cardUnitTitle">复习</div>
+      <div class="right"></div>
+    </div>
+    <div class="card-container" id="cardContainer">
+      <div class="card" id="card" onclick="toggleCardAnswer()">
+        <div class="card-word" id="cardWord"></div>
+        <div class="card-trans">
+          <span id="cardTransText"></span>
+          <span id="cardPos" class="word-pos"></span>
+        </div>
+        <div class="card-note" id="cardNote">轻点卡片隐藏 / 显示释义</div>
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="secondary-btn" onclick="prevWord()">← 上一个</button>
+      <button class="primary-btn" onclick="nextWord()">下一个 →</button>
+    </div>
+    <div class="card-indicator" id="cardIndicator">1 / 1</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEYS = {
+      config: "wordAppConfig",
+      units: "units",
+      words: "words"
+    };
+
+    let config = safeParse(localStorage.getItem(STORAGE_KEYS.config), {
+      theme: "modern",
+      customTheme: {
+        primary: "#5b8def",
+        secondary: "#8b5cf6",
+        bg: "#f5f7ff",
+        cardBg: "#ffffff",
+        text: "#111827",
+        radius: 24,
+        shadow: 16
+      },
+      apiType: "free",
+      doubaoApiKey: "",
+      doubaoEndpoint: "",
+      nvidiaApiKey: "",
+      nvidiaModel: "deepseek-ai/deepseek-v4-pro",
+      directionMode: "auto"
+    });
+
+    let units = safeParse(localStorage.getItem(STORAGE_KEYS.units), []);
+    let words = safeParse(localStorage.getItem(STORAGE_KEYS.words), []);
+    let currentUnitId = null;
+    let currentCardIndex = 0;
+    let cardWords = [];
+    let menuUnitId = null;
+    let langFilter = "all";
+    let translateTimer = null;
+    let translateAbortController = null;
+    let translateSeq = 0;
+    let answerVisible = true;
+
+    const themes = {
+      modern: {
+        primary: "#5b8def", secondary: "#8b5cf6", success: "#10b981", danger: "#ef4444", warning: "#f59e0b",
+        bg: "#f5f7ff", surface: "rgba(255,255,255,.78)", cardBg: "#ffffff",
+        textPrimary: "#111827", textSecondary: "#6b7280", muted: "#9ca3af", border: "rgba(17,24,39,.09)",
+        shadow: "0 18px 50px rgba(91, 141, 239, .16)", radius: "24px"
+      },
+      apple: {
+        primary: "#007aff", secondary: "#5856d6", success: "#34c759", danger: "#ff3b30", warning: "#ff9500",
+        bg: "#f2f2f7", surface: "rgba(255,255,255,.82)", cardBg: "#ffffff",
+        textPrimary: "#111111", textSecondary: "#6e6e73", muted: "#8e8e93", border: "rgba(0,0,0,.08)",
+        shadow: "0 12px 30px rgba(0,0,0,.08)", radius: "18px"
+      },
+      cute: {
+        primary: "#ff6b9d", secondary: "#c44569", success: "#63cdda", danger: "#ff6b6b", warning: "#feca57",
+        bg: "#fff5f8", surface: "rgba(255,255,255,.78)", cardBg: "#ffffff",
+        textPrimary: "#2d3436", textSecondary: "#636e72", muted: "#a0a0a0", border: "rgba(255,107,157,.18)",
+        shadow: "0 18px 50px rgba(255, 107, 157, .16)", radius: "28px"
+      },
+      dark: {
+        primary: "#818cf8", secondary: "#a78bfa", success: "#34d399", danger: "#f87171", warning: "#fbbf24",
+        bg: "#111827", surface: "rgba(31,41,55,.78)", cardBg: "#1f2937",
+        textPrimary: "#f9fafb", textSecondary: "#cbd5e1", muted: "#94a3b8", border: "rgba(255,255,255,.10)",
+        shadow: "0 18px 50px rgba(0,0,0,.28)", radius: "22px"
+      },
+      nature: {
+        primary: "#10b981", secondary: "#059669", success: "#34d399", danger: "#f87171", warning: "#f59e0b",
+        bg: "#f0fdf4", surface: "rgba(255,255,255,.78)", cardBg: "#ffffff",
+        textPrimary: "#153226", textSecondary: "#64746b", muted: "#8aa092", border: "rgba(16,185,129,.14)",
+        shadow: "0 18px 50px rgba(16,185,129,.15)", radius: "22px"
+      }
+    };
+
+    function safeParse(raw, fallback) {
+      try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
+    }
+
+    function saveConfig() { localStorage.setItem(STORAGE_KEYS.config, JSON.stringify(config)); }
+    function saveUnits() { localStorage.setItem(STORAGE_KEYS.units, JSON.stringify(units)); }
+    function saveWords() { localStorage.setItem(STORAGE_KEYS.words, JSON.stringify(words)); }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[s]));
+    }
+
+    function toast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function applyTheme(themeName) {
+      let theme = themes[themeName];
+      if (themeName === "custom") {
+        const c = config.customTheme;
+        theme = {
+          primary: c.primary,
+          secondary: c.secondary,
+          success: "#10b981",
+          danger: "#ef4444",
+          warning: "#f59e0b",
+          bg: c.bg,
+          surface: colorWithAlpha(c.cardBg, .78),
+          cardBg: c.cardBg,
+          textPrimary: c.text,
+          textSecondary: adjustColor(c.text, 42),
+          muted: adjustColor(c.text, 58),
+          border: colorWithAlpha(adjustColor(c.text, 72), .18),
+          shadow: `0 18px 50px rgba(${hexToRgb(c.primary)}, ${c.shadow / 100})`,
+          radius: `${c.radius}px`
         };
+        document.getElementById("customThemePanel")?.classList.add("active");
+        syncCustomInputs();
+      } else {
+        document.getElementById("customThemePanel")?.classList.remove("active");
+      }
 
-        // ===================== 数据存储 =====================
-        let units = JSON.parse(localStorage.getItem("units")) || [];
-        let words = JSON.parse(localStorage.getItem("words")) || [];
-        let currentUnitId = null;
-        let currentCardIndex = 0;
-        let cardWords = [];
-        let menuUnitId = null;
+      Object.entries(theme || themes.modern).forEach(([key, value]) => {
+        document.documentElement.style.setProperty(`--${dashCase(key)}`, value);
+      });
 
-        // ===================== 主题系统 =====================
-        const themes = {
-            modern: {
-                primary: "#5b8def",
-                secondary: "#a855f7",
-                success: "#10b981",
-                danger: "#ef4444",
-                bg: "#f5f7ff",
-                cardBg: "white",
-                textPrimary: "#1f2937",
-                textSecondary: "#6b7280",
-                border: "#e5e7eb",
-                shadow: "0 8px 32px rgba(91, 141, 239, 0.15)",
-                radius: "24px"
-            },
-            apple: {
-                primary: "#007aff",
-                secondary: "#5856d6",
-                success: "#34c759",
-                danger: "#ff3b30",
-                bg: "#f2f2f7",
-                cardBg: "white",
-                textPrimary: "#000000",
-                textSecondary: "#8e8e93",
-                border: "#e5e5ea",
-                shadow: "0 2px 10px rgba(0,0,0,0.08)",
-                radius: "16px"
-            },
-            cute: {
-                primary: "#ff6b9d",
-                secondary: "#c44569",
-                success: "#63cdda",
-                danger: "#ff6b6b",
-                bg: "#fff5f7",
-                cardBg: "white",
-                textPrimary: "#2d3436",
-                textSecondary: "#636e72",
-                border: "#ffe0e6",
-                shadow: "0 8px 32px rgba(255, 107, 157, 0.15)",
-                radius: "28px"
-            },
-            dark: {
-                primary: "#6366f1",
-                secondary: "#8b5cf6",
-                success: "#10b981",
-                danger: "#ef4444",
-                bg: "#111827",
-                cardBg: "#1f2937",
-                textPrimary: "#f9fafb",
-                textSecondary: "#9ca3af",
-                border: "#374151",
-                shadow: "0 8px 32px rgba(0,0,0,0.3)",
-                radius: "20px"
-            },
-            nature: {
-                primary: "#10b981",
-                secondary: "#059669",
-                success: "#34d399",
-                danger: "#f87171",
-                bg: "#f0fdf4",
-                cardBg: "white",
-                textPrimary: "#1f2937",
-                textSecondary: "#6b7280",
-                border: "#d1fae5",
-                shadow: "0 8px 32px rgba(16, 185, 129, 0.15)",
-                radius: "20px"
-            }
-        };
+      document.querySelectorAll(".theme-card").forEach(card => card.classList.toggle("active", card.dataset.theme === themeName));
+      config.theme = themeName;
+      saveConfig();
+    }
 
-        function applyTheme(themeName) {
-            let theme;
-            
-            if(themeName === "custom") {
-                // 应用自定义主题
-                theme = {
-                    primary: config.customTheme.primary,
-                    secondary: config.customTheme.secondary,
-                    success: "#10b981",
-                    danger: "#ef4444",
-                    bg: config.customTheme.bg,
-                    cardBg: config.customTheme.cardBg,
-                    textPrimary: config.customTheme.text,
-                    textSecondary: adjustColor(config.customTheme.text, 40),
-                    border: adjustColor(config.customTheme.bg, -10),
-                    shadow: `0 8px 32px rgba(${hexToRgb(config.customTheme.primary)}, ${config.customTheme.shadow/100})`,
-                    radius: `${config.customTheme.radius}px`
-                };
-                
-                // 显示自定义面板
-                document.getElementById("customThemePanel").classList.add("active");
-                
-                // 更新自定义面板的输入值
-                document.getElementById("primaryColor").value = config.customTheme.primary;
-                document.getElementById("secondaryColor").value = config.customTheme.secondary;
-                document.getElementById("bgColor").value = config.customTheme.bg;
-                document.getElementById("cardBgColor").value = config.customTheme.cardBg;
-                document.getElementById("textColor").value = config.customTheme.text;
-                document.getElementById("radiusSlider").value = config.customTheme.radius;
-                document.getElementById("radiusValue").textContent = `${config.customTheme.radius}px`;
-                document.getElementById("shadowSlider").value = config.customTheme.shadow;
-                document.getElementById("shadowValue").textContent = `${config.customTheme.shadow}%`;
-            } else {
-                // 应用预设主题
-                theme = themes[themeName];
-                // 隐藏自定义面板
-                document.getElementById("customThemePanel").classList.remove("active");
-            }
+    function dashCase(str) { return str.replace(/[A-Z]/g, m => "-" + m.toLowerCase()); }
 
-            const root = document.documentElement;
-            
-            Object.keys(theme).forEach(key => {
-                root.style.setProperty(`--${key}`, theme[key]);
-            });
+    function syncCustomInputs() {
+      const c = config.customTheme;
+      const pairs = [
+        ["primaryColor", c.primary],
+        ["secondaryColor", c.secondary],
+        ["bgColor", c.bg],
+        ["cardBgColor", c.cardBg],
+        ["textColor", c.text],
+        ["radiusSlider", c.radius],
+        ["shadowSlider", c.shadow]
+      ];
+      pairs.forEach(([id, value]) => { const el = document.getElementById(id); if (el) el.value = value; });
+      document.getElementById("radiusValue").textContent = `${c.radius}px`;
+      document.getElementById("shadowValue").textContent = `${c.shadow}%`;
+    }
 
-            // 更新主题选择器
-            document.querySelectorAll(".theme-card").forEach(card => {
-                card.classList.remove("active");
-                if(card.dataset.theme === themeName) {
-                    card.classList.add("active");
-                }
-            });
+    function updateCustomTheme() {
+      config.customTheme = {
+        primary: document.getElementById("primaryColor").value,
+        secondary: document.getElementById("secondaryColor").value,
+        bg: document.getElementById("bgColor").value,
+        cardBg: document.getElementById("cardBgColor").value,
+        text: document.getElementById("textColor").value,
+        radius: parseInt(document.getElementById("radiusSlider").value, 10),
+        shadow: parseInt(document.getElementById("shadowSlider").value, 10)
+      };
+      applyTheme("custom");
+    }
 
-            config.theme = themeName;
-            saveConfig();
+    function resetCustomTheme() {
+      config.customTheme = { primary: "#5b8def", secondary: "#8b5cf6", bg: "#f5f7ff", cardBg: "#ffffff", text: "#111827", radius: 24, shadow: 16 };
+      applyTheme("custom");
+      toast("已重置自定义主题");
+    }
+
+    function saveCustomTheme() {
+      saveConfig();
+      toast("主题已保存");
+    }
+
+    function adjustColor(hex, percent) {
+      const n = parseInt(String(hex).replace("#", ""), 16);
+      if (Number.isNaN(n)) return "#6b7280";
+      const amt = Math.round(2.55 * percent);
+      const R = Math.max(0, Math.min(255, (n >> 16) + amt));
+      const G = Math.max(0, Math.min(255, ((n >> 8) & 0xff) + amt));
+      const B = Math.max(0, Math.min(255, (n & 0xff) + amt));
+      return "#" + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+    }
+
+    function hexToRgb(hex) {
+      const match = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return match ? `${parseInt(match[1], 16)}, ${parseInt(match[2], 16)}, ${parseInt(match[3], 16)}` : "91, 141, 239";
+    }
+
+    function colorWithAlpha(hex, alpha) {
+      return `rgba(${hexToRgb(hex)}, ${alpha})`;
+    }
+
+    function loadConfig() {
+      applyTheme(config.theme || "modern");
+      const apiId = config.apiType === "nvidia" ? "nvidiaApi" : config.apiType === "doubao" ? "doubaoApi" : "freeApi";
+      document.getElementById(apiId).checked = true;
+      document.getElementById("doubaoApiKey").value = config.doubaoApiKey || "";
+      document.getElementById("doubaoEndpoint").value = config.doubaoEndpoint || "";
+      document.getElementById("nvidiaApiKey").value = config.nvidiaApiKey || "";
+      document.getElementById("nvidiaModel").value = config.nvidiaModel || "deepseek-ai/deepseek-v4-pro";
+    }
+
+    function updateApiConfig() {
+      config.apiType = document.querySelector('input[name="apiType"]:checked').value;
+      saveConfig();
+      const names = { free: "免费接口", doubao: "豆包 API", nvidia: "NVIDIA DeepSeek-V4 Pro" };
+      toast(`已切换到${names[config.apiType] || "翻译接口"}`);
+    }
+
+    function saveApiConfig() {
+      config.doubaoApiKey = document.getElementById("doubaoApiKey").value.trim();
+      config.doubaoEndpoint = document.getElementById("doubaoEndpoint").value.trim();
+      config.nvidiaApiKey = document.getElementById("nvidiaApiKey").value.trim();
+      config.nvidiaModel = document.getElementById("nvidiaModel").value.trim() || "deepseek-ai/deepseek-v4-pro";
+      saveConfig();
+    }
+
+    document.querySelectorAll(".theme-card").forEach(card => card.addEventListener("click", () => applyTheme(card.dataset.theme)));
+
+    function showPage(pageId) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById(pageId).classList.add("active");
+      closeAllMenus();
+      if (pageId === "homePage") renderUnitGrid();
+      if (pageId === "wordListPage") renderWordList();
+      if (pageId === "addWordPage") prepareAddWordPage();
+    }
+
+    function prepareAddWordPage() {
+      const unit = units.find(u => u.id === currentUnitId);
+      if (!unit) return showPage("homePage");
+      document.getElementById("addWordTitle").textContent = `添加${unit.lang === "en" ? "英语" : "日语"}单词`;
+      document.getElementById("inputLabel").querySelector("span").textContent = `输入单词（${unit.lang === "en" ? "中英互译" : "中日互译"}）`;
+      updateDirectionOptions(unit.lang);
+      clearWordForm();
+      setTimeout(() => document.getElementById("foreignWord").focus(), 60);
+    }
+
+    function updateStats() {
+      document.getElementById("statUnits").textContent = units.length;
+      document.getElementById("statWords").textContent = words.length;
+      document.getElementById("statLangs").textContent = new Set(units.map(u => u.lang)).size;
+    }
+
+    function setLangFilter(filter) {
+      langFilter = filter;
+      document.querySelectorAll(".chip").forEach(chip => chip.classList.toggle("active", chip.dataset.filter === filter));
+      renderUnitGrid();
+    }
+
+    function renderUnitGrid() {
+      updateStats();
+      const gridEl = document.getElementById("unitGrid");
+      const query = (document.getElementById("unitSearch")?.value || "").trim().toLowerCase();
+      const filtered = units.filter(unit => {
+        const matchesLang = langFilter === "all" || unit.lang === langFilter;
+        const matchesQuery = !query || unit.name.toLowerCase().includes(query);
+        return matchesLang && matchesQuery;
+      });
+
+      if (!filtered.length) {
+        gridEl.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📚</div>
+            <div class="empty-text">${units.length ? "没有匹配的单元" : "还没有单词本"}</div>
+            <div class="empty-subtext">${units.length ? "换个关键词或筛选条件试试" : "点击右上角 “+ 新建” 创建你的第一个单词本"}</div>
+          </div>`;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map(unit => {
+        const unitWords = words.filter(w => w.unitId === unit.id);
+        const progress = Math.min(100, Math.max(8, unitWords.length * 8));
+        return `
+          <div class="unit-card ${unit.lang}" onclick="openUnit('${escapeHtml(unit.id)}')">
+            <div class="unit-top">
+              <div class="unit-icon">${unit.lang === "en" ? "🇬🇧" : "🇯🇵"}</div>
+              <button class="unit-menu-btn" onclick="event.stopPropagation(); showUnitMenu(event, '${escapeHtml(unit.id)}')" aria-label="更多">⋯</button>
+            </div>
+            <div>
+              <div class="unit-name">${escapeHtml(unit.name)}</div>
+              <div class="unit-count">${unitWords.length} 个单词 · ${unit.lang === "en" ? "英语" : "日语"}</div>
+              <div class="progress-bar"><span style="width:${progress}%"></span></div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function showUnitMenu(event, unitId) {
+      menuUnitId = unitId;
+      const menu = document.getElementById("unitMenu");
+      const overlay = document.getElementById("overlay");
+      const x = Math.min(window.innerWidth - 176, Math.max(12, event.clientX - 132));
+      const y = Math.min(window.innerHeight - 210, Math.max(12, event.clientY + 8));
+      menu.style.left = `${x}px`;
+      menu.style.top = `${y}px`;
+      menu.classList.add("active");
+      overlay.classList.add("active");
+    }
+
+    function closeAllMenus() {
+      document.getElementById("unitMenu").classList.remove("active");
+      document.getElementById("overlay").classList.remove("active");
+    }
+
+    function toggleSaveUnitBtn() {
+      document.getElementById("saveUnitBtn").disabled = !document.getElementById("newUnitName").value.trim();
+    }
+
+    function saveUnit() {
+      const name = document.getElementById("newUnitName").value.trim();
+      const lang = document.getElementById("newUnitLang").value;
+      if (!name) return;
+      const unit = { id: uid(), name, lang, time: new Date().toISOString() };
+      units.unshift(unit);
+      saveUnits();
+      document.getElementById("newUnitName").value = "";
+      toggleSaveUnitBtn();
+      toast("单元已创建");
+      showPage("homePage");
+    }
+
+    function openUnit(unitId) {
+      currentUnitId = unitId;
+      const unit = units.find(u => u.id === unitId);
+      if (!unit) return;
+      document.getElementById("currentUnitTitle").textContent = unit.name;
+      document.getElementById("wordSearch").value = "";
+      showPage("wordListPage");
+    }
+
+    function renameUnit() {
+      closeAllMenus();
+      const unit = units.find(u => u.id === menuUnitId);
+      if (!unit) return;
+      document.getElementById("renameUnitInput").value = unit.name;
+      document.getElementById("renameModal").classList.add("active");
+      setTimeout(() => document.getElementById("renameUnitInput").focus(), 50);
+    }
+
+    function confirmRenameUnit() {
+      const name = document.getElementById("renameUnitInput").value.trim();
+      if (!name) return toast("请输入单元名称");
+      const unit = units.find(u => u.id === menuUnitId);
+      if (unit) unit.name = name;
+      saveUnits();
+      closeModal("renameModal");
+      renderUnitGrid();
+      toast("已重命名");
+    }
+
+    function deleteUnit() {
+      closeAllMenus();
+      document.getElementById("deleteModal").classList.add("active");
+    }
+
+    function confirmDeleteUnit() {
+      units = units.filter(u => u.id !== menuUnitId);
+      words = words.filter(w => w.unitId !== menuUnitId);
+      saveUnits();
+      saveWords();
+      closeModal("deleteModal");
+      renderUnitGrid();
+      toast("已删除单元");
+    }
+
+    function mergeUnit() {
+      closeAllMenus();
+      const source = units.find(u => u.id === menuUnitId);
+      const select = document.getElementById("mergeTargetSelect");
+      select.innerHTML = units
+        .filter(unit => unit.id !== menuUnitId && (!source || unit.lang === source.lang))
+        .map(unit => `<option value="${escapeHtml(unit.id)}">${escapeHtml(unit.name)}（${unit.lang === "en" ? "英语" : "日语"}）</option>`)
+        .join("");
+      if (!select.options.length) return toast("没有同语种单元可以合并");
+      document.getElementById("mergeModal").classList.add("active");
+    }
+
+    function confirmMergeUnit() {
+      const targetUnitId = document.getElementById("mergeTargetSelect").value;
+      words.forEach(word => { if (word.unitId === menuUnitId) word.unitId = targetUnitId; });
+      units = units.filter(u => u.id !== menuUnitId);
+      saveUnits();
+      saveWords();
+      closeModal("mergeModal");
+      renderUnitGrid();
+      toast("合并完成");
+    }
+
+    function closeModal(modalId) { document.getElementById(modalId).classList.remove("active"); }
+
+    function renderWordList() {
+      const listEl = document.getElementById("wordList");
+      const q = (document.getElementById("wordSearch")?.value || "").trim().toLowerCase();
+      const unitWords = words.filter(w => w.unitId === currentUnitId)
+        .filter(w => !q || String(w.foreign).toLowerCase().includes(q) || String(w.native).toLowerCase().includes(q) || String(w.pos || "").toLowerCase().includes(q));
+
+      if (!unitWords.length) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📝</div>
+            <div class="empty-text">${q ? "没有匹配的单词" : "还没有单词"}</div>
+            <div class="empty-subtext">${q ? "换个关键词试试" : "点击右上角 “+ 添加” 开始添加单词"}</div>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = unitWords.map((word) => `
+        <div class="word-item">
+          <div class="word-content" onclick="openCardById('${escapeHtml(word.id)}')">
+            <div class="word-foreign">${escapeHtml(word.foreign)}</div>
+            <div class="word-native">
+              ${escapeHtml(word.native)}
+              ${word.pos ? `<span class="word-pos">${escapeHtml(word.pos)}</span>` : ""}
+            </div>
+          </div>
+          <button class="delete-word-btn" onclick="deleteWord('${escapeHtml(word.id)}')">删除</button>
+        </div>`).join("");
+    }
+
+    function deleteWord(wordId) {
+      words = words.filter(w => w.id !== wordId);
+      saveWords();
+      renderWordList();
+      toast("已删除");
+    }
+
+    function hasChineseHan(text) {
+      return /[一-鿿]/.test(text);
+    }
+
+    function hasKana(text) {
+      return /[぀-ヿㇰ-ㇿ]/.test(text);
+    }
+
+    function detectInputType(text, unitLang) {
+      if (unitLang === "ja" && hasKana(text)) return "ja";
+      if (hasChineseHan(text)) return "zh";
+      return unitLang;
+    }
+
+    function getDirection(text, unitLang) {
+      const mode = config.directionMode || "auto";
+      if (mode === "zh2foreign") return { source: "zh", target: unitLang, manual: true };
+      if (mode === "foreign2zh") return { source: unitLang, target: "zh", manual: true };
+      const source = detectInputType(text, unitLang);
+      const target = source === "zh" ? unitLang : "zh";
+      return { source, target, manual: false };
+    }
+
+    function updateDirectionOptions(unitLang) {
+      document.getElementById("zhToForeignBtn").textContent = unitLang === "ja" ? "中 → 日" : "中 → 英";
+      document.getElementById("foreignToZhBtn").textContent = unitLang === "ja" ? "日 → 中" : "英 → 中";
+      setDirectionMode(config.directionMode || "auto", false);
+    }
+
+    function setDirectionMode(mode, shouldTranslate = true) {
+      config.directionMode = mode;
+      saveConfig();
+      document.querySelectorAll("#directionSelector .segment-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.direction === mode);
+      });
+      const unit = units.find(u => u.id === currentUnitId);
+      const unitLang = unit?.lang || "ja";
+      const label = mode === "auto" ? "自动识别" : mode === "zh2foreign" ? `中文 → ${langName(unitLang)}` : `${langName(unitLang)} → 中文`;
+      document.getElementById("directionHint").textContent = label;
+      document.getElementById("inputSideHint").textContent = mode === "auto" ? "自动判断" : mode === "zh2foreign" ? "输入中文" : `输入${langName(unitLang)}`;
+      if (shouldTranslate) autoTranslate();
+    }
+
+    function setTranslateStatus(text, type = "") {
+      const el = document.getElementById("translateStatus");
+      el.textContent = text;
+      el.className = `status-pill ${type}`.trim();
+    }
+
+    function manualTranslationChanged() {
+      const foreignInput = document.getElementById("foreignWord");
+      const nativeInput = document.getElementById("nativeWord");
+      const posInput = document.getElementById("posInput");
+      nativeInput.dataset.manual = "1";
+      nativeInput.dataset.pos = posInput.value.trim();
+      document.getElementById("saveWordBtn").disabled = !(foreignInput.value.trim() && nativeInput.value.trim());
+    }
+
+    async function autoTranslate() {
+      clearTimeout(translateTimer);
+      if (translateAbortController) translateAbortController.abort();
+
+      const input = document.getElementById("foreignWord").value.trim();
+      const nativeInput = document.getElementById("nativeWord");
+      const posInput = document.getElementById("posInput");
+      const saveBtn = document.getElementById("saveWordBtn");
+      nativeInput.dataset.foreign = "";
+      nativeInput.dataset.pos = "";
+      nativeInput.dataset.manual = "";
+      posInput.value = "";
+      document.getElementById("posHint").textContent = "";
+
+      if (!input) {
+        nativeInput.value = "";
+        nativeInput.placeholder = "等待输入...";
+        saveBtn.disabled = true;
+        setTranslateStatus("输入后会自动翻译；也可以手动指定方向并修改结果。");
+        setDirectionMode(config.directionMode || "auto", false);
+        return;
+      }
+
+      saveBtn.disabled = false; // 修复：翻译失败时仍允许手动保存
+      const unit = units.find(u => u.id === currentUnitId);
+      if (!unit) return;
+
+      const { source, target, manual } = getDirection(input, unit.lang);
+      document.getElementById("directionHint").textContent = `${langName(source)} → ${langName(target)}${manual ? "（手动）" : ""}`;
+      nativeInput.placeholder = "正在翻译...";
+      setTranslateStatus("正在翻译，请稍候…", "warn");
+
+      const seq = ++translateSeq;
+      translateAbortController = new AbortController();
+
+      translateTimer = setTimeout(async () => {
+        try {
+          const result = await translateText(input, source, target, unit.lang, translateAbortController.signal);
+          if (seq !== translateSeq) return;
+
+          const cleanText = cleanupTranslation(result.text, target);
+          const isChineseInput = source === "zh";
+          nativeInput.value = cleanText;
+          nativeInput.dataset.foreign = isChineseInput ? cleanText : input;
+          nativeInput.dataset.pos = result.pos || "";
+          posInput.value = result.pos || "";
+          document.getElementById("posHint").textContent = result.pos ? `识别到 ${result.pos}` : "";
+          setTranslateStatus(`翻译完成：${langName(source)} → ${langName(target)}`, "ok");
+          saveBtn.disabled = false;
+        } catch (err) {
+          if (err.name === "AbortError") return;
+          nativeInput.value = "";
+          nativeInput.placeholder = "翻译失败，可手动输入";
+          nativeInput.dataset.foreign = source === "zh" ? "" : input;
+          nativeInput.dataset.pos = "";
+          nativeInput.dataset.manual = "";
+          setTranslateStatus(`自动翻译失败：${err.message || "请手动填写翻译"}`, "err");
+          saveBtn.disabled = false;
+          console.warn("翻译失败", err);
         }
+      }, 450);
+    }
 
-        // 实时更新自定义主题
-        function updateCustomTheme() {
-            config.customTheme.primary = document.getElementById("primaryColor").value;
-            config.customTheme.secondary = document.getElementById("secondaryColor").value;
-            config.customTheme.bg = document.getElementById("bgColor").value;
-            config.customTheme.cardBg = document.getElementById("cardBgColor").value;
-            config.customTheme.text = document.getElementById("textColor").value;
-            config.customTheme.radius = parseInt(document.getElementById("radiusSlider").value);
-            config.customTheme.shadow = parseInt(document.getElementById("shadowSlider").value);
-            
-            // 更新显示值
-            document.getElementById("radiusValue").textContent = `${config.customTheme.radius}px`;
-            document.getElementById("shadowValue").textContent = `${config.customTheme.shadow}%`;
-            
-            // 立即应用
-            applyTheme("custom");
+    async function translateText(text, source, target, unitLang, signal) {
+      if (config.apiType === "nvidia" && config.nvidiaApiKey) {
+        try {
+          return await translateWithNvidia(text, source, target, unitLang, signal);
+        } catch (err) {
+          console.warn("NVIDIA API 失败，尝试免费接口", err);
         }
+      }
 
-        // 重置自定义主题
-        function resetCustomTheme() {
-            config.customTheme = {
-                primary: "#5b8def",
-                secondary: "#a855f7",
-                bg: "#f5f7ff",
-                cardBg: "#ffffff",
-                text: "#1f2937",
-                radius: 24,
-                shadow: 15
-            };
-            
-            updateCustomTheme();
+      if (config.apiType === "doubao" && config.doubaoApiKey && config.doubaoEndpoint) {
+        try {
+          return await translateWithDoubao(text, source, target, unitLang, signal);
+        } catch (err) {
+          console.warn("豆包 API 失败，尝试免费接口", err);
         }
+      }
 
-        // 保存自定义主题
-        function saveCustomTheme() {
-            saveConfig();
-            alert("主题保存成功！");
+      const errors = [];
+      for (const provider of [translateWithMyMemory, translateWithGoogleFree]) {
+        try {
+          return await provider(text, source, target, signal);
+        } catch (err) {
+          errors.push(err.message || String(err));
         }
+      }
+      throw new Error(errors[0] || "公共接口不可用");
+    }
 
-        // 辅助函数：调整颜色亮度
-        function adjustColor(hex, percent) {
-            const num = parseInt(hex.replace("#", ""), 16);
-            const amt = Math.round(2.55 * percent);
-            const R = (num >> 16) + amt;
-            const G = (num >> 8 & 0x00FF) + amt;
-            const B = (num & 0x0000FF) + amt;
-            
-            return "#" + (0x1000000 + 
-                (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 + 
-                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 + 
-                (B < 255 ? B < 1 ? 0 : B : 255)
-            ).toString(16).slice(1);
+    async function translateWithNvidia(text, source, target, unitLang, signal) {
+      const model = config.nvidiaModel || "deepseek-ai/deepseek-v4-pro";
+      return translateWithOpenAICompatible({
+        url: "https://integrate.api.nvidia.com/v1/chat/completions",
+        apiKey: config.nvidiaApiKey,
+        model,
+        text,
+        source,
+        target,
+        signal,
+        providerName: "NVIDIA"
+      });
+    }
+
+    async function translateWithOpenAICompatible({ url, apiKey, model, text, source, target, signal, providerName }) {
+      const targetName = langName(target);
+      const sourceName = langName(source);
+      const prompt = [
+        `你是一个严格的词典翻译器。请把下面的${sourceName}词语或短语翻译成${targetName}。`,
+        `注意：中日文汉字可能相同或相近，必须严格按指定方向翻译，不要自行反转方向。`,
+        `只返回 JSON，不要 Markdown，不要解释。格式：{"text":"翻译结果","pos":"词性缩写或空字符串"}`,
+        `词性缩写可用 n. v. adj. adv. prep. conj. pron. num. art. int.。`,
+        `内容：${text}`
+      ].join("\n");
+
+      const res = await fetch(url, {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: "You return compact JSON only." },
+            { role: "user", content: prompt }
+          ],
+          temperature: 0.1,
+          max_tokens: 160
+        })
+      });
+
+      if (!res.ok) {
+        let detail = "";
+        try { detail = (await res.json())?.error?.message || ""; } catch {}
+        throw new Error(`${providerName} API ${res.status}${detail ? `：${detail}` : ""}`);
+      }
+      const data = await res.json();
+      const content = data?.choices?.[0]?.message?.content?.trim();
+      if (!content) throw new Error(`${providerName} 没有返回结果`);
+      const parsed = parseJsonish(content);
+      if (parsed?.text) return { text: parsed.text, pos: parsed.pos || "" };
+      const { main, pos } = parseTextAndPos(content);
+      return { text: main, pos };
+    }
+
+    async function translateWithDoubao(text, source, target, unitLang, signal) {
+      const targetName = langName(target);
+      const sourceName = langName(source);
+      const prompt = [
+        `请把下面的${sourceName}词语或短语翻译成${targetName}。`,
+        `只返回 JSON，不要 Markdown，不要解释。格式：{"text":"翻译结果","pos":"词性缩写或空字符串"}`,
+        `词性缩写可用 n. v. adj. adv. prep. conj. pron. num. art. int.。`,
+        `内容：${text}`
+      ].join("\n");
+
+      const res = await fetch("https://ark.cn-beijing.volces.com/api/v3/chat/completions", {
+        method: "POST",
+        signal,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${config.doubaoApiKey}`
+        },
+        body: JSON.stringify({
+          model: config.doubaoEndpoint,
+          messages: [{ role: "user", content: prompt }],
+          temperature: 0.1,
+          max_tokens: 120
+        })
+      });
+
+      if (!res.ok) throw new Error(`豆包 API ${res.status}`);
+      const data = await res.json();
+      const content = data?.choices?.[0]?.message?.content?.trim();
+      if (!content) throw new Error("豆包没有返回结果");
+
+      const parsed = parseJsonish(content);
+      if (parsed?.text) return { text: parsed.text, pos: parsed.pos || "" };
+
+      const { main, pos } = parseTextAndPos(content);
+      return { text: main, pos };
+    }
+
+    async function translateWithMyMemory(text, source, target, signal) {
+      const sourceCode = source === "zh" ? "zh-CN" : source;
+      const targetCode = target === "zh" ? "zh-CN" : target;
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sourceCode}|${targetCode}`;
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error(`MyMemory ${res.status}`);
+      const data = await res.json();
+      const translated = data?.responseData?.translatedText;
+      if (data.responseStatus !== 200 || !translated) throw new Error(data.responseDetails || "MyMemory 翻译失败");
+      return { text: translated, pos: "" };
+    }
+
+    async function translateWithGoogleFree(text, source, target, signal) {
+      const sourceCode = source === "zh" ? "zh-CN" : source;
+      const targetCode = target === "zh" ? "zh-CN" : target;
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceCode)}&tl=${encodeURIComponent(targetCode)}&dt=t&q=${encodeURIComponent(text)}`;
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error(`备用接口 ${res.status}`);
+      const data = await res.json();
+      const translated = Array.isArray(data?.[0]) ? data[0].map(part => part?.[0] || "").join("").trim() : "";
+      if (!translated) throw new Error("备用接口无结果");
+      return { text: translated, pos: "" };
+    }
+
+    function parseJsonish(text) {
+      try { return JSON.parse(text); } catch {}
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        try { return JSON.parse(match[0]); } catch {}
+      }
+      return null;
+    }
+
+    function parseTextAndPos(text) {
+      const cleaned = text.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+      const match = cleaned.match(/^(.+?)\s*[\(（]([a-z]+\.?)[\)）]$/i);
+      return match ? { main: match[1].trim(), pos: match[2].trim() } : { main: cleaned, pos: "" };
+    }
+
+    function cleanupTranslation(text, target) {
+      let result = String(text || "").trim();
+      result = result.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/。$/g, "");
+      if (target === "ja") result = result.replace(/[！!]+$/g, "");
+      return result;
+    }
+
+    function langName(code) {
+      return code === "zh" || code === "zh-CN" ? "中文" : code === "ja" ? "日语" : "英语";
+    }
+
+    function handleEnter(event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        if (!document.getElementById("saveWordBtn").disabled) saveWord();
+      }
+    }
+
+    function saveWord() {
+      const input = document.getElementById("foreignWord").value.trim();
+      const nativeInput = document.getElementById("nativeWord");
+      const nativeValue = nativeInput.value.trim();
+      const posValue = document.getElementById("posInput").value.trim() || nativeInput.dataset.pos || "";
+      const unit = units.find(u => u.id === currentUnitId);
+      if (!unit) return showPage("homePage");
+
+      if (!input || !nativeValue) return toast("请填写单词和翻译");
+
+      const { source } = getDirection(input, unit.lang);
+      const userEdited = nativeInput.dataset.manual === "1";
+      const foreign = (!userEdited && nativeInput.dataset.foreign) ? nativeInput.dataset.foreign : (source === "zh" ? nativeValue : input);
+      const native = source === "zh" ? input : nativeValue;
+
+      if (!foreign || !native) return toast("请检查翻译结果");
+
+      const duplicate = words.some(w => w.unitId === currentUnitId && String(w.foreign).toLowerCase() === foreign.toLowerCase());
+      if (duplicate && !confirm("这个单词已经存在，仍然保存吗？")) return;
+
+      words.unshift({
+        id: uid(),
+        unitId: currentUnitId,
+        foreign,
+        native,
+        pos: posValue,
+        time: new Date().toISOString()
+      });
+      saveWords();
+      clearWordForm();
+      renderWordList();
+      toast("已保存，继续添加吧");
+    }
+
+    function clearWordForm() {
+      clearTimeout(translateTimer);
+      if (translateAbortController) translateAbortController.abort();
+      ["foreignWord", "nativeWord", "posInput"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const nativeInput = document.getElementById("nativeWord");
+      if (nativeInput) {
+        nativeInput.dataset.foreign = "";
+        nativeInput.dataset.pos = "";
+        nativeInput.dataset.manual = "";
+        nativeInput.placeholder = "等待输入...";
+      }
+      document.getElementById("posHint").textContent = "";
+      setDirectionMode(config.directionMode || "auto", false);
+      document.getElementById("saveWordBtn").disabled = true;
+      setTranslateStatus("输入后会自动翻译；也可以手动指定方向并修改结果。");
+      setTimeout(() => document.getElementById("foreignWord")?.focus(), 30);
+    }
+
+    function openCardById(wordId) {
+      cardWords = words.filter(w => w.unitId === currentUnitId);
+      const index = Math.max(0, cardWords.findIndex(w => w.id === wordId));
+      openCardPage(index);
+    }
+
+    function openCardPage(index = 0) {
+      cardWords = words.filter(w => w.unitId === currentUnitId);
+      if (!cardWords.length) return toast("当前单元还没有单词");
+      currentCardIndex = Math.min(Math.max(0, index), cardWords.length - 1);
+      const unit = units.find(u => u.id === currentUnitId);
+      document.getElementById("cardUnitTitle").textContent = unit?.name || "复习";
+      answerVisible = true;
+      updateCard();
+      document.getElementById("cardPage").classList.add("active");
+    }
+
+    function quickStartReview() {
+      if (!words.length) return toast("还没有可复习的单词");
+      const unitIdsWithWords = [...new Set(words.map(w => w.unitId))];
+      currentUnitId = unitIdsWithWords[Math.floor(Math.random() * unitIdsWithWords.length)];
+      openCardPage(0);
+    }
+
+    function closeCardPage() {
+      document.getElementById("cardPage").classList.remove("active");
+      renderWordList();
+    }
+
+    function updateCard() {
+      const word = cardWords[currentCardIndex];
+      if (!word) return;
+      document.getElementById("cardWord").textContent = word.foreign;
+      document.getElementById("cardTransText").textContent = answerVisible ? word.native : "••••••";
+      document.getElementById("cardPos").textContent = answerVisible && word.pos ? word.pos : "";
+      document.getElementById("cardIndicator").textContent = `${currentCardIndex + 1} / ${cardWords.length}`;
+    }
+
+    function toggleCardAnswer() {
+      answerVisible = !answerVisible;
+      updateCard();
+    }
+
+    function prevWord() {
+      if (currentCardIndex <= 0) return toast("已经是第一个");
+      animateCard("swipe-right", () => {
+        currentCardIndex--;
+        answerVisible = true;
+        updateCard();
+      });
+    }
+
+    function nextWord() {
+      if (currentCardIndex >= cardWords.length - 1) return toast("已经是最后一个");
+      animateCard("swipe-left", () => {
+        currentCardIndex++;
+        answerVisible = true;
+        updateCard();
+      });
+    }
+
+    function animateCard(className, callback) {
+      const card = document.getElementById("card");
+      card.classList.add(className);
+      setTimeout(() => {
+        callback();
+        card.classList.remove(className);
+      }, 210);
+    }
+
+    (function initSwipeGesture() {
+      const container = document.getElementById("cardContainer");
+      let startX = 0;
+      let startY = 0;
+      container.addEventListener("touchstart", (e) => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      container.addEventListener("touchend", (e) => {
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          dx > 0 ? prevWord() : nextWord();
         }
+      }, { passive: true });
+    })();
 
-        // 辅助函数：十六进制转RGB
-        function hexToRgb(hex) {
-            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-            return result ? 
-                `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}` : 
-                "91, 141, 239";
+    function exportUnit() {
+      closeAllMenus();
+      const unit = units.find(u => u.id === menuUnitId);
+      if (!unit) return;
+      downloadJson({
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        units: [unit],
+        words: words.filter(w => w.unitId === unit.id)
+      }, `wordbook-${unit.name}.json`);
+    }
+
+    function exportAll() {
+      downloadJson({ version: 2, exportedAt: new Date().toISOString(), config, units, words }, "wordbook-backup.json");
+    }
+
+    function downloadJson(data, filename) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename.replace(/[\\/:*?"<>|]/g, "-");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast("导出完成");
+    }
+
+    function importBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const incomingUnits = Array.isArray(data.units) ? data.units : [];
+          const incomingWords = Array.isArray(data.words) ? data.words : [];
+          const idMap = new Map();
+          incomingUnits.forEach(u => {
+            const oldId = u.id || uid();
+            const newId = uid();
+            idMap.set(oldId, newId);
+            units.unshift({ id: newId, name: u.name || "导入单元", lang: u.lang === "ja" ? "ja" : "en", time: new Date().toISOString() });
+          });
+          incomingWords.forEach(w => {
+            const newUnitId = idMap.get(w.unitId);
+            if (!newUnitId) return;
+            words.unshift({ id: uid(), unitId: newUnitId, foreign: w.foreign || "", native: w.native || "", pos: w.pos || "", time: new Date().toISOString() });
+          });
+          saveUnits();
+          saveWords();
+          renderUnitGrid();
+          toast("导入完成");
+        } catch {
+          toast("导入失败：文件格式不正确");
+        } finally {
+          event.target.value = "";
         }
+      };
+      reader.readAsText(file);
+    }
 
-        // 初始化主题选择器
-        document.querySelectorAll(".theme-card").forEach(card => {
-            card.addEventListener("click", () => {
-                applyTheme(card.dataset.theme);
-            });
-        });
+    function uid() {
+      return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+    }
 
-        // ===================== API配置系统 =====================
-        function updateApiConfig() {
-            const apiType = document.querySelector('input[name="apiType"]:checked').value;
-            config.apiType = apiType;
-            saveConfig();
-        }
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeAllMenus();
+        document.querySelectorAll(".modal-overlay.active").forEach(el => el.classList.remove("active"));
+        if (document.getElementById("cardPage").classList.contains("active")) closeCardPage();
+      }
+    });
 
-        function saveApiConfig() {
-            config.doubaoApiKey = document.getElementById("doubaoApiKey").value.trim();
-            config.doubaoEndpoint = document.getElementById("doubaoEndpoint").value.trim();
-            saveConfig();
-        }
-
-        function loadConfig() {
-            // 应用主题
-            applyTheme(config.theme);
-            
-            // 加载API配置
-            if(config.apiType === "doubao") {
-                document.getElementById("doubaoApi").checked = true;
-            } else {
-                document.getElementById("freeApi").checked = true;
-            }
-            
-            document.getElementById("doubaoApiKey").value = config.doubaoApiKey;
-            document.getElementById("doubaoEndpoint").value = config.doubaoEndpoint;
-        }
-
-        function saveConfig() {
-            localStorage.setItem("wordAppConfig", JSON.stringify(config));
-        }
-
-        // ===================== 页面切换 =====================
-        function showPage(pageId) {
-            document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-            document.getElementById(pageId).classList.add("active");
-            closeAllMenus();
-            
-            if(pageId === "homePage") renderUnitGrid();
-            if(pageId === "wordListPage") renderWordList();
-            if(pageId === "addWordPage") {
-                const unit = units.find(u => u.id === currentUnitId);
-                document.getElementById("addWordTitle").textContent = `添加${unit.lang === "en" ? "英语" : "日语"}单词`;
-                document.getElementById("inputLabel").textContent = `输入单词（${unit.lang === "en" ? "中英互译" : "中日互译"}）`;
-                document.getElementById("foreignWord").focus();
-            }
-        }
-
-        // ===================== 单元管理 =====================
-        function renderUnitGrid() {
-            const gridEl = document.getElementById("unitGrid");
-            
-            if(units.length === 0) {
-                gridEl.innerHTML = `
-                    <div class="empty-state" style="grid-column: 1 / -1;">
-                        <div class="empty-icon">📚</div>
-                        <div class="empty-text">还没有单词本</div>
-                        <div class="empty-subtext">点击右上角"+ 新建"创建你的第一个单词本</div>
-                    </div>
-                `;
-                return;
-            }
-
-            gridEl.innerHTML = units.map(unit => {
-                const unitWords = words.filter(w => w.unitId === unit.id);
-                return `
-                    <div class="unit-card ${unit.lang}" onclick="openUnit('${unit.id}')">
-                        <button class="unit-menu-btn" onclick="event.stopPropagation(); showUnitMenu(event, '${unit.id}')">⋮</button>
-                        <div class="unit-icon">${unit.lang === "en" ? "🇬🇧" : "🇯🇵"}</div>
-                        <div class="unit-info">
-                            <div class="unit-name">${unit.name}</div>
-                            <div class="unit-count">${unitWords.length} 个单词</div>
-                        </div>
-                    </div>
-                `;
-            }).join("");
-        }
-
-        function showUnitMenu(event, unitId) {
-            menuUnitId = unitId;
-            const menu = document.getElementById("unitMenu");
-            const overlay = document.getElementById("overlay");
-            
-            menu.style.top = `${event.clientY}px`;
-            menu.style.left = `${event.clientX - 100}px`;
-            menu.classList.add("active");
-            overlay.classList.add("active");
-        }
-
-        function closeAllMenus() {
-            document.getElementById("unitMenu").classList.remove("active");
-            document.getElementById("overlay").classList.remove("active");
-        }
-
-        function toggleSaveUnitBtn() {
-            const name = document.getElementById("newUnitName").value.trim();
-            document.getElementById("saveUnitBtn").disabled = !name;
-        }
-
-        function saveUnit() {
-            const name = document.getElementById("newUnitName").value.trim();
-            const lang = document.getElementById("newUnitLang").value;
-
-            if(!name) return;
-
-            const unit = {
-                id: Date.now().toString(),
-                name,
-                lang,
-                time: new Date().toLocaleString()
-            };
-
-            units.push(unit);
-            localStorage.setItem("units", JSON.stringify(units));
-
-            document.getElementById("newUnitName").value = "";
-            toggleSaveUnitBtn();
-            showPage("homePage");
-        }
-
-        function openUnit(unitId) {
-            currentUnitId = unitId;
-            const unit = units.find(u => u.id === unitId);
-            document.getElementById("currentUnitTitle").textContent = unit.name;
-            showPage("wordListPage");
-        }
-
-        // 删除单元
-        function deleteUnit() {
-            closeAllMenus();
-            document.getElementById("deleteModal").classList.add("active");
-        }
-
-        function confirmDeleteUnit() {
-            // 删除单元
-            units = units.filter(u => u.id !== menuUnitId);
-            // 删除该单元下的所有单词
-            words = words.filter(w => w.unitId !== menuUnitId);
-            
-            localStorage.setItem("units", JSON.stringify(units));
-            localStorage.setItem("words", JSON.stringify(words));
-            
-            closeModal("deleteModal");
-            renderUnitGrid();
-        }
-
-        // 合并单元
-        function mergeUnit() {
-            closeAllMenus();
-            
-            // 填充目标单元选项
-            const select = document.getElementById("mergeTargetSelect");
-            select.innerHTML = "";
-            
-            units.forEach(unit => {
-                if(unit.id !== menuUnitId) {
-                    select.innerHTML += `<option value="${unit.id}">${unit.name} (${unit.lang === "en" ? "英语" : "日语"})</option>`;
-                }
-            });
-            
-            if(select.options.length === 0) {
-                alert("没有其他单元可以合并");
-                return;
-            }
-            
-            document.getElementById("mergeModal").classList.add("active");
-        }
-
-        function confirmMergeUnit() {
-            const targetUnitId = document.getElementById("mergeTargetSelect").value;
-            
-            // 将源单元的所有单词移动到目标单元
-            words.forEach(word => {
-                if(word.unitId === menuUnitId) {
-                    word.unitId = targetUnitId;
-                }
-            });
-            
-            // 删除源单元
-            units = units.filter(u => u.id !== menuUnitId);
-            
-            localStorage.setItem("units", JSON.stringify(units));
-            localStorage.setItem("words", JSON.stringify(words));
-            
-            closeModal("mergeModal");
-            renderUnitGrid();
-        }
-
-        function closeModal(modalId) {
-            document.getElementById(modalId).classList.remove("active");
-        }
-
-        // ===================== 单词管理（修复版） =====================
-        function renderWordList() {
-            const listEl = document.getElementById("wordList");
-            const unitWords = words.filter(w => w.unitId === currentUnitId);
-            
-            if(unitWords.length === 0) {
-                listEl.innerHTML = `
-                    <div class="empty-state">
-                        <div class="empty-icon">📝</div>
-                        <div class="empty-text">还没有单词</div>
-                        <div class="empty-subtext">点击右上角"+ 添加"开始添加单词</div>
-                    </div>
-                `;
-                return;
-            }
-
-            listEl.innerHTML = unitWords.map((word, index) => `
-                <div class="word-item">
-                    <div class="word-content" onclick="openCardPage(${index})">
-                        <div class="word-foreign">${word.foreign}</div>
-                        <div class="word-native">
-                            ${word.native}
-                            ${word.pos ? `<span class="word-pos">(${word.pos})</span>` : ''}
-                        </div>
-                    </div>
-                    <button class="delete-word-btn" onclick="deleteWord('${word.id}')">删除</button>
-                </div>
-            `).join("");
-        }
-
-        function deleteWord(wordId) {
-            words = words.filter(w => w.id !== wordId);
-            localStorage.setItem("words", JSON.stringify(words));
-            renderWordList();
-        }
-
-        // 智能双语自动翻译（修复版：永远外语大中文小）
-        async function autoTranslate() {
-            const input = document.getElementById("foreignWord").value.trim();
-            const nativeInput = document.getElementById("nativeWord");
-
-            if(!input) {
-                nativeInput.value = "";
-                nativeInput.placeholder = "自动翻译中...";
-                document.getElementById("saveWordBtn").disabled = true;
-                return;
-            }
-
-            nativeInput.placeholder = "翻译中...";
-            document.getElementById("saveWordBtn").disabled = true;
-
-            try {
-                const unit = units.find(u => u.id === currentUnitId);
-                const isChinese = /[\u4e00-\u9fa5]/.test(input);
-                
-                let foreignWord, nativeWord, pos = "";
-                
-                if(config.apiType === "doubao" && config.doubaoApiKey && config.doubaoEndpoint) {
-                    // 使用豆包API（支持词性）
-                    let prompt;
-                    if(unit.lang === "en") {
-                        if(isChinese) {
-                            // 中文转英语：返回格式 "英语单词 (词性)"
-                            prompt = `请把这个中文翻译成英语，格式为：单词 (词性缩写)，多个释义用逗号分隔。只返回结果，不要任何解释。词性缩写：名词n.，动词v.，形容词adj.，副词adv.，介词prep.，连词conj.，代词pron.，数词num.，冠词art.，感叹词int.。要翻译的词：${input}`;
-                        } else {
-                            // 英语转中文：返回格式 "中文释义 (词性缩写)"
-                            prompt = `请把这个英文翻译成中文，格式为：释义 (词性缩写)，多个释义用逗号分隔。只返回结果，不要任何解释。词性缩写：名词n.，动词v.，形容词adj.，副词adv.，介词prep.，连词conj.，代词pron.，数词num.，冠词art.，感叹词int.。要翻译的词：${input}`;
-                        }
-                    } else { // 日语
-                        if(isChinese) {
-                            // 中文转日语：返回格式 "日语单词 (词性缩写)"
-                            prompt = `请把这个中文翻译成日语，格式为：单词 (词性缩写)，多个释义用逗号分隔。只返回结果，不要任何解释。词性缩写：名词n.，动词v.，形容词adj.，副词adv.，介词prep.，连词conj.，代词pron.，数词num.，冠词art.，感叹词int.。要翻译的词：${input}`;
-                        } else {
-                            // 日语转中文：返回格式 "中文释义 (词性缩写)"
-                            prompt = `请把这个日语翻译成中文，格式为：释义 (词性缩写)，多个释义用逗号分隔。只返回结果，不要任何解释。词性缩写：名词n.，动词v.，形容词adj.，副词adv.，介词prep.，连词conj.，代词pron.，数词num.，冠词art.，感叹词int.。要翻译的词：${input}`;
-                        }
-                    }
-
-                    const res = await fetch("https://ark.cn-beijing.volces.com/api/v3/chat/completions", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Authorization": `Bearer ${config.doubaoApiKey}`
-                        },
-                        body: JSON.stringify({
-                            model: config.doubaoEndpoint,
-                            messages: [{ role: "user", content: prompt }],
-                            temperature: 0.1,
-                            max_tokens: 100
-                        })
-                    });
-
-                    const data = await res.json();
-                    if(data.choices && data.choices[0]) {
-                        const text = data.choices[0].message.content.trim();
-                        // 解析格式："单词 (词性)"
-                        const posMatch = text.match(/^(.+?)\s*\(([a-z]+\.)\)$/i);
-                        if(posMatch) {
-                            if(isChinese) {
-                                // 输入中文：翻译结果是外语
-                                foreignWord = posMatch[1].trim();
-                                nativeWord = input;
-                            } else {
-                                // 输入外语：翻译结果是中文
-                                foreignWord = input;
-                                nativeWord = posMatch[1].trim();
-                            }
-                            pos = posMatch[2];
-                        } else {
-                            // 没有解析到词性，按普通处理
-                            if(isChinese) {
-                                foreignWord = text;
-                                nativeWord = input;
-                            } else {
-                                foreignWord = input;
-                                nativeWord = text;
-                            }
-                        }
-                    } else {
-                        throw new Error("豆包API调用失败");
-                    }
-                } else {
-                    // 使用免费接口（不支持词性）
-                    let sourceLang, targetLang;
-                    if(unit.lang === "en") {
-                        sourceLang = isChinese ? "zh-CN" : "en";
-                        targetLang = isChinese ? "en" : "zh-CN";
-                    } else { // 日语
-                        sourceLang = isChinese ? "zh-CN" : "ja";
-                        targetLang = isChinese ? "ja" : "zh-CN";
-                    }
-
-                    const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(input)}&langpair=${sourceLang}|${targetLang}`);
-                    const data = await res.json();
-                    
-                    if(data.responseStatus === 200 && data.responseData) {
-                        const result = data.responseData.translatedText.trim();
-                        // 修复日语翻译带感叹号的问题
-                        const cleanResult = unit.lang === "ja" && result.endsWith("！") ? result.slice(0, -1) : result;
-                        
-                        if(isChinese) {
-                            // 输入中文：翻译结果是外语
-                            foreignWord = cleanResult;
-                            nativeWord = input;
-                        } else {
-                            // 输入外语：翻译结果是中文
-                            foreignWord = input;
-                            nativeWord = cleanResult;
-                        }
-                    } else {
-                        throw new Error("翻译失败");
-                    }
-                }
-
-                // 显示翻译结果
-                nativeInput.value = nativeWord;
-                // 存储临时数据用于保存
-                nativeInput.dataset.foreign = foreignWord;
-                nativeInput.dataset.pos = pos;
-                document.getElementById("saveWordBtn").disabled = false;
-            } catch (e) {
-                nativeInput.placeholder = "翻译失败，请手动输入";
-                nativeInput.value = "";
-                nativeInput.dataset.foreign = "";
-                nativeInput.dataset.pos = "";
-                console.error("翻译错误:", e);
-            }
-        }
-
-        function handleEnter(event) {
-            if(event.key === "Enter" && !document.getElementById("saveWordBtn").disabled) {
-                saveWord();
-            }
-        }
-
-        function saveWord() {
-            const nativeInput = document.getElementById("nativeWord");
-            const foreign = nativeInput.dataset.foreign || document.getElementById("foreignWord").value.trim();
-            const native = nativeInput.value.trim();
-            const pos = nativeInput.dataset.pos || "";
-
-            if(!foreign || !native) {
-                alert("请填写完整信息");
-                return;
-            }
-
-            const word = {
-                id: Date.now().toString(),
-                unitId: currentUnitId,
-                foreign, // 永远存储外语
-                native,  // 永远存储中文
-                pos,
-                time: new Date().toLocaleString()
-            };
-
-            words.push(word);
-            localStorage.setItem("words", JSON.stringify(words));
-
-            // 快捷添加：清空输入框，保持在当前页面
-            document.getElementById("foreignWord").value = "";
-            document.getElementById("nativeWord").value = "";
-            document.getElementById("nativeWord").dataset.foreign = "";
-            document.getElementById("nativeWord").dataset.pos = "";
-            document.getElementById("saveWordBtn").disabled = true;
-            document.getElementById("foreignWord").focus();
-
-            // 刷新单词列表
-            renderWordList();
-        }
-
-        // ===================== 单词卡片 =====================
-        function openCardPage(index) {
-            cardWords = words.filter(w => w.unitId === currentUnitId);
-            currentCardIndex = index;
-            const unit = units.find(u => u.id === currentUnitId);
-            
-            document.getElementById("cardUnitTitle").textContent = unit.name;
-            updateCard();
-            document.getElementById("cardPage").classList.add("active");
-            
-            // 添加滑动手势
-            initSwipeGesture();
-        }
-
-        function closeCardPage() {
-            document.getElementById("cardPage").classList.remove("active");
-        }
-
-        function updateCard() {
-            const word = cardWords[currentCardIndex];
-            document.getElementById("cardWord").textContent = word.foreign; // 永远显示大的外语
-            document.getElementById("cardTransText").textContent = word.native; // 永远显示小的中文
-            document.getElementById("cardPos").textContent = word.pos ? `(${word.pos})` : "";
-            document.getElementById("cardIndicator").textContent = `${currentCardIndex + 1} / ${cardWords.length}`;
-        }
-
-        function initSwipeGesture() {
-            const container = document.getElementById("cardContainer");
-            const card = document.getElementById("card");
-            let startX = 0;
-            let isDragging = false;
-
-            container.addEventListener("touchstart", (e) => {
-                startX = e.touches[0].clientX;
-                isDragging = true;
-            });
-
-            container.addEventListener("touchend", (e) => {
-                if(!isDragging) return;
-                isDragging = false;
-                
-                const endX = e.changedTouches[0].clientX;
-                const diffX = endX - startX;
-
-                if(diffX > 50) {
-                    // 向右滑：上一个单词
-                    prevWord();
-                } else if(diffX < -50) {
-                    // 向左滑：下一个单词
-                    nextWord();
-                }
-            });
-        }
-
-        function prevWord() {
-            if(currentCardIndex > 0) {
-                currentCardIndex--;
-                const card = document.getElementById("card");
-                card.classList.add("swipe-right");
-                setTimeout(() => {
-                    updateCard();
-                    card.classList.remove("swipe-right");
-                }, 250);
-            }
-        }
-
-        function nextWord() {
-            if(currentCardIndex < cardWords.length - 1) {
-                currentCardIndex++;
-                const card = document.getElementById("card");
-                card.classList.add("swipe-left");
-                setTimeout(() => {
-                    updateCard();
-                    card.classList.remove("swipe-left");
-                }, 250);
-            }
-        }
-
-        // 初始化
-        loadConfig();
-        renderUnitGrid();
-        toggleSaveUnitBtn();
-    </script>
+    // 初始化
+    loadConfig();
+    renderUnitGrid();
+    toggleSaveUnitBtn();
+  </script>
 </body>
 </html>
