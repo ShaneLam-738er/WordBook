@@ -568,7 +568,7 @@
   <div class="unit-menu" id="unitMenu" role="menu">
     <div class="menu-item" onclick="renameUnit()">重命名单元</div>
     <div class="menu-item" onclick="mergeUnit()">合并单元</div>
-    <div class="menu-item" onclick="exportUnit()">导出单元</div>
+    <div class="menu-item" onclick="exportUnit()">导出离线 JSON</div>
     <div class="menu-item danger" onclick="deleteUnit()">删除单元</div>
   </div>
 
@@ -718,10 +718,15 @@
     <div class="section-title">数据</div>
     <div class="panel">
       <div class="button-row">
-        <button class="secondary-btn" onclick="exportAll()">导出全部</button>
-        <button class="secondary-btn" onclick="document.getElementById('importFile').click()">导入备份</button>
+        <button class="secondary-btn" onclick="exportOfflineWordbooks()">导出离线单词本</button>
+        <button class="secondary-btn" onclick="document.getElementById('importFile').click()">导入单词本 JSON</button>
+        <button class="secondary-btn" onclick="exportAll()">导出完整备份</button>
+        <button class="secondary-btn" onclick="downloadImportTemplate()">下载导入模板</button>
       </div>
-      <input id="importFile" type="file" accept="application/json" hidden onchange="importBackup(event)" />
+      <div class="api-hint" style="padding: 0 18px 18px; margin-top: -4px;">
+        推荐用“导出离线单词本”给 AI 参考格式；导入时会创建新单元，不会覆盖现有数据。支持完整备份 JSON 和简化单词本 JSON。
+      </div>
+      <input id="importFile" type="file" accept="application/json" hidden onchange="importWordbooks(event)" />
     </div>
   </div>
 
@@ -1688,16 +1693,60 @@
       closeAllMenus();
       const unit = units.find(u => u.id === menuUnitId);
       if (!unit) return;
-      downloadJson({
-        version: 2,
+      downloadJson(buildOfflineExport([unit]), `wordbook-${unit.name}.json`);
+    }
+
+    function exportOfflineWordbooks() {
+      if (!units.length) return toast("还没有单词本可导出");
+      downloadJson(buildOfflineExport(units), "offline-wordbooks.json");
+    }
+
+    function buildOfflineExport(sourceUnits) {
+      return {
+        format: "wordbook-json-v1",
         exportedAt: new Date().toISOString(),
-        units: [unit],
-        words: words.filter(w => w.unitId === unit.id)
-      }, `wordbook-${unit.name}.json`);
+        wordbooks: sourceUnits.map(unit => ({
+          name: unit.name,
+          lang: unit.lang === "ja" ? "ja" : "en",
+          words: words
+            .filter(w => w.unitId === unit.id)
+            .map(w => ({
+              foreign: w.foreign || "",
+              native: w.native || "",
+              pos: w.pos || "",
+              note: w.note || "",
+              example: w.example || ""
+            }))
+        }))
+      };
     }
 
     function exportAll() {
-      downloadJson({ version: 2, exportedAt: new Date().toISOString(), config, units, words }, "wordbook-backup.json");
+      downloadJson({ version: 3, exportedAt: new Date().toISOString(), config, units, words }, "wordbook-full-backup.json");
+    }
+
+    function downloadImportTemplate() {
+      downloadJson({
+        format: "wordbook-json-v1",
+        wordbooks: [
+          {
+            name: "日语 N5 高频词",
+            lang: "ja",
+            words: [
+              { foreign: "学校", native: "学校", pos: "n.", note: "がっこう", example: "学校へ行きます。" },
+              { foreign: "食べる", native: "吃", pos: "v.", note: "たべる", example: "ご飯を食べる。" }
+            ]
+          },
+          {
+            name: "英语日常词汇",
+            lang: "en",
+            words: [
+              { foreign: "morning", native: "早晨；上午", pos: "n.", note: "", example: "Good morning." },
+              { foreign: "important", native: "重要的", pos: "adj.", note: "", example: "This is important." }
+            ]
+          }
+        ]
+      }, "wordbook-import-template.json");
     }
 
     function downloadJson(data, filename) {
@@ -1713,38 +1762,115 @@
       toast("导出完成");
     }
 
-    function importBackup(event) {
+    function importWordbooks(event) {
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const data = JSON.parse(reader.result);
-          const incomingUnits = Array.isArray(data.units) ? data.units : [];
-          const incomingWords = Array.isArray(data.words) ? data.words : [];
-          const idMap = new Map();
-          incomingUnits.forEach(u => {
-            const oldId = u.id || uid();
-            const newId = uid();
-            idMap.set(oldId, newId);
-            units.unshift({ id: newId, name: u.name || "导入单元", lang: u.lang === "ja" ? "ja" : "en", time: new Date().toISOString() });
+          const bundles = normalizeImportData(data);
+          if (!bundles.length) throw new Error("empty");
+
+          let unitCount = 0;
+          let wordCount = 0;
+          let skippedCount = 0;
+
+          bundles.forEach(bundle => {
+            const cleanWords = [];
+            const seen = new Set();
+
+            bundle.words.forEach(rawWord => {
+              const foreign = String(rawWord.foreign ?? rawWord.word ?? rawWord.jp ?? rawWord.ja ?? rawWord.en ?? "").trim();
+              const native = String(rawWord.native ?? rawWord.cn ?? rawWord.zh ?? rawWord.translation ?? rawWord.meaning ?? "").trim();
+              const pos = String(rawWord.pos ?? rawWord.partOfSpeech ?? "").trim();
+              const note = String(rawWord.note ?? rawWord.reading ?? rawWord.kana ?? rawWord.memo ?? "").trim();
+              const example = String(rawWord.example ?? rawWord.sentence ?? "").trim();
+              const key = `${foreign.toLowerCase()}|${native.toLowerCase()}`;
+              if (!foreign || !native || seen.has(key)) {
+                skippedCount += 1;
+                return;
+              }
+              seen.add(key);
+              cleanWords.push({ foreign, native, pos, note, example });
+            });
+
+            if (!cleanWords.length) {
+              skippedCount += 1;
+              return;
+            }
+
+            const newUnitId = uid();
+            units.unshift({
+              id: newUnitId,
+              name: makeImportedUnitName(bundle.name),
+              lang: bundle.lang === "ja" ? "ja" : "en",
+              time: new Date().toISOString()
+            });
+            unitCount += 1;
+
+            cleanWords.slice().reverse().forEach(w => {
+              words.unshift({ id: uid(), unitId: newUnitId, ...w, time: new Date().toISOString() });
+              wordCount += 1;
+            });
           });
-          incomingWords.forEach(w => {
-            const newUnitId = idMap.get(w.unitId);
-            if (!newUnitId) return;
-            words.unshift({ id: uid(), unitId: newUnitId, foreign: w.foreign || "", native: w.native || "", pos: w.pos || "", time: new Date().toISOString() });
-          });
+
+          if (!unitCount) throw new Error("no valid units");
           saveUnits();
           saveWords();
           renderUnitGrid();
-          toast("导入完成");
-        } catch {
-          toast("导入失败：文件格式不正确");
+          toast(`导入完成：${unitCount} 个单元，${wordCount} 个单词${skippedCount ? `，跳过 ${skippedCount} 条` : ""}`);
+        } catch (err) {
+          console.error("导入失败:", err);
+          toast("导入失败：请检查 JSON 格式和字段");
         } finally {
           event.target.value = "";
         }
       };
       reader.readAsText(file);
+    }
+
+    function normalizeImportData(data) {
+      if (Array.isArray(data)) return data.flatMap(normalizeImportData);
+
+      if (Array.isArray(data?.wordbooks)) {
+        return data.wordbooks.map(book => ({
+          name: String(book.name || book.title || "导入单词本").trim(),
+          lang: normalizeLang(book.lang || book.language),
+          words: Array.isArray(book.words) ? book.words : []
+        })).filter(book => book.words.length);
+      }
+
+      if (Array.isArray(data?.words) && !Array.isArray(data?.units)) {
+        return [{
+          name: String(data.name || data.title || "导入单词本").trim(),
+          lang: normalizeLang(data.lang || data.language),
+          words: data.words
+        }];
+      }
+
+      if (Array.isArray(data?.units) && Array.isArray(data?.words)) {
+        return data.units.map(unit => ({
+          name: String(unit.name || "导入单元").trim(),
+          lang: normalizeLang(unit.lang || unit.language),
+          words: data.words.filter(w => w.unitId === unit.id)
+        })).filter(book => book.words.length);
+      }
+
+      return [];
+    }
+
+    function normalizeLang(value) {
+      const v = String(value || "").toLowerCase();
+      if (["ja", "jp", "japanese", "日语", "日文"].includes(v)) return "ja";
+      return "en";
+    }
+
+    function makeImportedUnitName(name) {
+      const base = String(name || "导入单词本").trim() || "导入单词本";
+      if (!units.some(u => u.name === base)) return base;
+      const stamp = new Date().toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(/[\\/: ]/g, "");
+      return `${base}（导入${stamp}）`;
     }
 
     function uid() {
